@@ -162,18 +162,18 @@ To reapply a manual installation, run `spicetify apply` after blocking updates a
 
 ## Using AURA
 
-AURA's interface uses Portuguese labels. The table shows the exact settings and controls to look for.
-
 | Action | Where to find it |
 | --- | --- |
 | Open immersive mode | Press **Ctrl + Alt + A** (Control + Option + A on macOS), or click the record icon in the player bar. The profile menu may also show **AURA · Modo imersivo**. |
 | Return to Spotify | Press **Esc** or select **Sair**. From settings, the first **Esc** returns to immersive mode. |
-| Toggle the floating panels | Use the AURA icon in the navigation bar or **AURA · Layout em painéis** in the profile menu. |
+| Toggle the floating panels | Use the disc icon in the navigation bar, **AURA · Floating panels** in the profile menu, or **Settings → Floating panels** in immersive mode. |
 | Change the background | Open **Settings** in immersive mode to choose an image or switch back to album artwork. |
 | Show lyrics | Select **Lyrics** in the side menu. Use **Settings → Lyrics** to change the placement or adjust the timing. |
 | Reduce animations | Open **Settings → Reduce motion**. AURA also respects your system's reduced-motion preference. |
 
 AURA reads Spotify's language when it opens. The interface is available in English, Portuguese, and Turkish, with English used for other Spotify languages.
+
+In narrow or short windows, AURA keeps the wallpaper and panel styling using Spotify's compact layout. Maximize the window to get the angled panels and floating navigation.
 
 While showing lyrics, AURA queries LRCLIB with the track title, artist, album, and duration. Playback position drives the highlighting when timing data is available. You can shift the lyrics up to five seconds in either direction. [Lyricsfile format](https://github.com/tranxuanthang/lyricsfile/blob/main/SPECIFICATION.md)
 

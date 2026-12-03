@@ -175,6 +175,8 @@ Elle yapılan bir kurulumu yeniden uygulamak için güncellemeleri engelleyip Sp
 
 AURA açılırken Spotify'ın dilini okur. Arayüz Türkçe, İngilizce ve Portekizce olarak kullanılabilir; diğer Spotify dillerinde İngilizce gösterilir.
 
+Dar veya kısa pencerelerde AURA, Spotify'ın kompakt düzeninde duvar kâğıdını ve panel stilini korur. Perspektifli panelleri ve yüzen gezinme çubuğunu görmek için pencereyi büyüt.
+
 Şarkı sözleri gösterilirken AURA; parça adı, sanatçı, albüm ve süre bilgisiyle LRCLIB'i sorgular. Zamanlama verisi varsa vurgulama, oynatma konumuna göre ilerler. Sözleri her iki yönde beş saniyeye kadar kaydırabilirsin. [Lyricsfile biçimi](https://github.com/tranxuanthang/lyricsfile/blob/main/SPECIFICATION.md)
 
 ## Güncelleme
