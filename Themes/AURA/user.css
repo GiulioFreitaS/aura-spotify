@@ -903,21 +903,15 @@ html[data-aura-native] .aura-native-background::after {
 
 html[data-aura-native] #main { position: relative; background: transparent; }
 
-html[data-aura-native] .Root__top-container {
+html[data-aura-native] .Root__top-container { background: transparent; }
+
+html[data-aura-native]:not([data-aura-native-compact]) .Root__top-container {
   --panel-gap: var(--aura-normal-gap);
   padding: 0 clamp(18px, 2.2vw, 46px) var(--aura-normal-gap);
-  background: transparent;
 }
 
 html[data-aura-native] .Root__globalNav {
   box-sizing: border-box;
-  width: min(64rem, calc(100% - 256px));
-  height: 54px;
-  align-self: start;
-  justify-self: center;
-  gap: clamp(8px, 1.5vw, 23px);
-  margin: 8px 0 0;
-  padding: 0 clamp(10px, 1.25vw, 20px);
   border: 1px solid var(--aura-normal-edge);
   border-radius: 999px;
   background:
@@ -926,12 +920,22 @@ html[data-aura-native] .Root__globalNav {
   box-shadow: inset 0 1px var(--aura-normal-reflection), 0 11px 25px rgb(9 5 12 / 29%);
 }
 
-html[data-aura-native] .Root__globalNav .main-globalNav-historyButtonsContainer {
+html[data-aura-native]:not([data-aura-native-compact]) .Root__globalNav {
+  width: min(64rem, calc(100% - 256px));
+  height: 54px;
+  align-self: start;
+  justify-self: center;
+  gap: clamp(8px, 1.5vw, 23px);
+  margin: 8px 0 0;
+  padding: 0 clamp(10px, 1.25vw, 20px);
+}
+
+html[data-aura-native]:not([data-aura-native-compact]) .Root__globalNav .main-globalNav-historyButtonsContainer {
   flex: 0 0 auto;
   gap: 4px;
 }
 
-html[data-aura-native] .Root__globalNav .main-globalNav-searchSection {
+html[data-aura-native]:not([data-aura-native-compact]) .Root__globalNav .main-globalNav-searchSection {
   position: static;
   flex: 1;
   min-width: 0;
@@ -939,13 +943,13 @@ html[data-aura-native] .Root__globalNav .main-globalNav-searchSection {
   justify-content: center;
 }
 
-html[data-aura-native] .Root__globalNav .main-globalNav-searchContainer {
+html[data-aura-native]:not([data-aura-native-compact]) .Root__globalNav .main-globalNav-searchContainer {
   width: 100%;
   min-width: 0;
   margin-inline-start: 4px;
 }
 
-html[data-aura-native] .Root__globalNav .main-globalNav-contentRight {
+html[data-aura-native]:not([data-aura-native-compact]) .Root__globalNav .main-globalNav-contentRight {
   flex: 0 0 auto;
   gap: clamp(5px, .75vw, 12px);
   margin-inline-end: 0;
@@ -961,18 +965,18 @@ html[data-aura-native] :is(.Root__nav-bar, .Root__main-view, .Root__right-sideba
     0 16px 38px rgb(8 5 13 / 34%);
 }
 
-html[data-aura-native] :is(.Root__nav-bar, .Root__right-sidebar) {
+html[data-aura-native]:not([data-aura-native-compact]) :is(.Root__nav-bar, .Root__right-sidebar) {
   margin-block: var(--aura-normal-side-y) 7px;
   backface-visibility: hidden;
   background-clip: padding-box;
 }
 
-html[data-aura-native] .Root__nav-bar {
+html[data-aura-native]:not([data-aura-native-compact]) .Root__nav-bar {
   width: clamp(clamp(188px, 13.6vw, 247px), calc(var(--left-sidebar-width, 227) * 1px), 285px);
   transform: perspective(1800px) rotateY(7deg);
 }
 
-html[data-aura-native] .Root__right-sidebar {
+html[data-aura-native]:not([data-aura-native-compact]) .Root__right-sidebar {
   transform: perspective(1800px) rotateY(-7deg);
 }
 
@@ -981,15 +985,22 @@ html[data-aura-native] .Root__main-view { border-radius: 25px; }
 html[data-aura-native] .Root__main-view :is(.main-view-container, .main-view-container__scroll-node-child) { background-color: transparent; }
 
 html[data-aura-native] .Root__now-playing-bar {
+  border-radius: 25px;
+  background:
+    radial-gradient(ellipse at 78% 0%, var(--aura-normal-wash), transparent 65%),
+    linear-gradient(132deg, #312b37, #211c27 68%);
+}
+
+html[data-aura-native]:not([data-aura-native-compact]) .Root__now-playing-bar {
   width: min(100%, 67rem);
   justify-self: center;
   align-self: end;
   margin: 0;
   padding: 9px clamp(10px, 1.4vw, 24px);
-  border-radius: 25px;
-  background:
-    radial-gradient(ellipse at 78% 0%, var(--aura-normal-wash), transparent 65%),
-    linear-gradient(132deg, #312b37, #211c27 68%);
+}
+
+html[data-aura-native-compact] :is(.Root__nav-bar, .Root__main-view, .Root__right-sidebar, .Root__now-playing-bar) {
+  border-radius: 14px;
 }
 
 html[data-aura-native] .main-yourLibraryX-library,
@@ -1041,6 +1052,6 @@ html[data-aura-native] .Root__nav-bar .main-yourLibraryX-listItem {
 }
 
 @media (max-width: 74rem) {
-  html[data-aura-native] .Root__nav-bar { width: 182px; transform: perspective(1800px) rotateY(5deg); }
-  html[data-aura-native] .Root__right-sidebar { transform: perspective(1800px) rotateY(-5deg); }
+  html[data-aura-native]:not([data-aura-native-compact]) .Root__nav-bar { width: 182px; transform: perspective(1800px) rotateY(5deg); }
+  html[data-aura-native]:not([data-aura-native-compact]) .Root__right-sidebar { transform: perspective(1800px) rotateY(-5deg); }
 }

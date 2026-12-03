@@ -166,12 +166,14 @@ Para reaplicar o AURA instalado manualmente, execute `spicetify apply` depois de
 | --- | --- |
 | Abrir o modo imersivo | **Ctrl + Alt + A** (Control + Option + A no macOS) ou botão com ícone de disco no player. O menu do perfil também pode oferecer **AURA · Modo imersivo**. |
 | Voltar ao Spotify | **Esc** ou **Sair**. Nos ajustes, o primeiro **Esc** volta ao modo imersivo. |
-| Alternar o layout em painéis | Ícone do AURA na ilha de navegação ou **AURA · Layout em painéis** no perfil. |
+| Alternar o layout em painéis | Ícone de disco na navegação, **AURA · Layout em painéis** no perfil ou **Ajustes → Layout em painéis** no modo imersivo. |
 | Mudar o fundo | **Ajustes** no modo imersivo. É possível escolher uma imagem ou voltar a usar a capa do álbum. |
 | Mostrar letras | **Letras** no menu lateral. Use **Ajustes → Letras** para mudar a posição ou corrigir a sincronia. |
 | Reduzir as animações | **Ajustes → Reduzir movimento**. O AURA também respeita a preferência de movimento reduzido do sistema. |
 
 O AURA lê o idioma do Spotify ao abrir. A interface está disponível em português, inglês e turco. Para outros idiomas do Spotify, o AURA usa inglês.
+
+Em janelas estreitas ou baixas, o AURA mantém o papel de parede e o visual dos painéis no layout compacto do Spotify. Maximize a janela para ver os painéis em perspectiva e a navegação flutuante.
 
 O AURA consulta o LRCLIB ao exibir letras, usando título, artista, álbum e duração. A posição da música controla o destaque quando o resultado tem marcações de tempo. O atraso manual aceita até cinco segundos em cada direção. [Formato Lyricsfile](https://github.com/tranxuanthang/lyricsfile/blob/main/SPECIFICATION.md)
 

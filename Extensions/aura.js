@@ -1205,8 +1205,11 @@
     }
     const fallbackTimer = setTimeout(() => {
       if (playbarButton?.element?.isConnected || !spicetify.Menu?.Item) return;
-      profileItem = new spicetify.Menu.Item(immersiveLabel, false, toggleView, "album");
-      profileItem.register();
+      try {
+        const item = new spicetify.Menu.Item(immersiveLabel, false, toggleView, "album");
+        item.register();
+        profileItem = item;
+      } catch { /* O atalho de teclado também abre o modo imersivo. */ }
     }, playbarButton ? 2000 : 0);
     syncSettings();
     import("./node_modules/aura-native/motion.mjs").then(({ createMotion }) => {

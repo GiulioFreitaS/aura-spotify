@@ -2,12 +2,12 @@ import { createAlbumTransition } from "./album-transition.mjs";
 import { createMotion } from "./motion.mjs";
 
 const ROOT = document.documentElement;
-const MIN_WIDTH = 1050;
-const MIN_HEIGHT = 540;
+const WIDE_MIN_WIDTH = 1050;
+const WIDE_MIN_HEIGHT = 540;
 const PANELS = {
   root: ".Root__top-container",
   top: ".Root__globalNav",
-  left: "#Desktop_LeftSidebar_Id",
+  left: "#Desktop_LeftSidebar_Id, .Root__nav-bar",
   main: ".Root__main-view",
   right: ".Root__right-sidebar",
   dock: ".Root__now-playing-bar",
@@ -172,10 +172,13 @@ export function createNativeLayout({
   try {
     if (spicetify.Topbar?.Button) button = new spicetify.Topbar.Button(layoutLabel, "album", toggle);
   } catch { /* O menu do perfil oferece o mesmo controle. */ }
-  if (spicetify.Menu?.Item) {
-    menu = new spicetify.Menu.Item(layoutLabel, preferences().nativeLayout, toggle, "album");
-    menu.register();
-  }
+  try {
+    if (spicetify.Menu?.Item) {
+      const item = new spicetify.Menu.Item(layoutLabel, preferences().nativeLayout, toggle, "album");
+      item.register();
+      menu = item;
+    }
+  } catch { /* The navigation button and immersive settings still control the layout. */ }
 
   function update() {
     layoutTimer = undefined;
@@ -187,9 +190,11 @@ export function createNativeLayout({
       panels = next;
     }
     const config = preferences();
-    const supported = panels.root && panels.left && panels.main && panels.dock;
-    const active = Boolean(config.nativeLayout && supported && innerWidth >= MIN_WIDTH && innerHeight >= MIN_HEIGHT);
+    const supported = panels.root && panels.main;
+    const active = Boolean(config.nativeLayout && supported);
+    const compact = active && (innerWidth < WIDE_MIN_WIDTH || innerHeight < WIDE_MIN_HEIGHT);
     ROOT.toggleAttribute("data-aura-native", active);
+    ROOT.toggleAttribute("data-aura-native-compact", compact);
     ROOT.toggleAttribute("data-aura-native-local", active && Boolean(config.background));
     ROOT.toggleAttribute("data-aura-native-motion", Boolean(supported && !config.reduceMotion));
     if (config.reduceMotion || immersive?.open) {
@@ -209,10 +214,10 @@ export function createNativeLayout({
       image.removeAttribute("src");
     }
 
-    if (active && !attemptedExpansion && !expansionTimer && panels.left.querySelector(LIBRARY)) {
+    if (active && !compact && !attemptedExpansion && !expansionTimer && panels.left?.querySelector(LIBRARY)) {
       expansionTimer = setTimeout(() => {
         expansionTimer = undefined;
-        if (!ROOT.hasAttribute("data-aura-native")) return;
+        if (!ROOT.hasAttribute("data-aura-native") || ROOT.hasAttribute("data-aura-native-compact")) return;
         attemptedExpansion = true;
         const expand = [...(panels.left?.querySelectorAll("button[aria-label]") ?? [])].find((node) =>
           /^(Abrir Sua Biblioteca|Open Your Library|Expand Your Library|Kitaplığın'ı (?:aç|genişlet))$/i.test(node.getAttribute("aria-label")),
@@ -220,7 +225,7 @@ export function createNativeLayout({
         expand?.click();
       }, 850);
     }
-    if (active) {
+    if (active && panels.left) {
       for (const filter of panels.left.querySelectorAll("[role='option']")) {
         filter.toggleAttribute("data-aura-library-filter", PRIMARY_FILTER.test(filter.textContent.trim()));
       }
@@ -272,7 +277,7 @@ export function createNativeLayout({
     menu?.deregister?.();
     veil.remove();
     ROOT.style.removeProperty("--aura-native-accent");
-    for (const key of ["data-aura-native", "data-aura-native-local", "data-aura-native-motion"]) {
+    for (const key of ["data-aura-native", "data-aura-native-compact", "data-aura-native-local", "data-aura-native-motion"]) {
       ROOT.removeAttribute(key);
     }
   }, { once: true });

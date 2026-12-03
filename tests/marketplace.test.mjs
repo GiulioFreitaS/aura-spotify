@@ -65,6 +65,11 @@ async function exerciseBundle(t, locale, labels) {
     document.documentElement.lang = "en";
     globalThis.Spicetify = {
       Locale: locale !== "pt-BR" ? { getLocale: () => locale } : undefined,
+      Menu: locale === "en-GB" ? {
+        Item: class {
+          register() { throw new Error("Profile menu unavailable"); }
+        },
+      } : undefined,
       Player: {
         data: {
           item: track,
@@ -131,16 +136,25 @@ async function exerciseBundle(t, locale, labels) {
   });
   const localBackdrop = '.aura-native-background img[src^="data:image/jpeg;base64,"]';
   await page.locator(localBackdrop).waitFor({ state: "attached" });
+  await page.setViewportSize({ width: 950, height: 720 });
+  await page.locator("html[data-aura-native][data-aura-native-compact]").waitFor();
+  await page.locator(localBackdrop + ':not([hidden])').waitFor();
+  assert.equal(await page.locator(".Root__nav-bar").evaluate((panel) => getComputedStyle(panel).transform), "none");
   assert.equal(await page.locator('select option[value="desktop"]').count(), 0);
   await page.getByText(labels.localImage, { exact: true }).waitFor();
   await page.getByRole("button", { name: labels.useAlbumCover, exact: true }).click();
   await page.locator('.aura-native-background img[src^="https:"]').waitFor({ state: "attached" });
 
+  const floatingPanels = page.locator('[data-aura="nativeLayout"]');
+  await floatingPanels.uncheck();
+  await page.locator("html[data-aura-native]").waitFor({ state: "detached" });
+  await floatingPanels.check();
+  await page.locator("html[data-aura-native][data-aura-native-compact]").waitFor();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await page.locator("#aura-immersive[open]").waitFor({ state: "detached" });
-  await page.setViewportSize({ width: 950, height: 720 });
-  await page.locator("html[data-aura-native]").waitFor({ state: "detached" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator("html[data-aura-native]:not([data-aura-native-compact])").waitFor();
   assert.deepEqual(errors, []);
 }
 
