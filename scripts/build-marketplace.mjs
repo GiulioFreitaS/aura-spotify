@@ -16,12 +16,13 @@ const sourceModules = {
 
 await build({
   absWorkingDir: root,
-  entryPoints: ["Extensions/aura.js"],
+  entryPoints: ["scripts/marketplace-entry.mjs"],
   outfile: "dist/marketplace/aura.js",
   bundle: true,
   format: "iife",
   platform: "browser",
   target: "chrome120",
+  loader: { ".css": "text" },
   legalComments: "inline",
   banner: { js: "/*! AURA · https://github.com/GiulioFreitaS/aura-spotify\n" + yamlLicense.trim() + "\n*/" },
   plugins: [sourceModules],
