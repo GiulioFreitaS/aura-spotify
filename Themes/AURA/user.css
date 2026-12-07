@@ -1057,6 +1057,15 @@ html[data-aura-native] [data-aura-panel="main"] :is(
   background: var(--aura-normal-glass-detail) !important;
 }
 
+/* Radios and some mixes mount their wide artwork and gradient behind the scrolling page. */
+html[data-aura-native] [data-aura-panel="main"] .before-scroll-node > [data-testid="overscroll-background"] {
+  background: transparent !important;
+}
+
+html[data-aura-native] [data-aura-panel="main"] .before-scroll-node > :has(> [data-testid="background-image"]) {
+  display: none;
+}
+
 html[data-aura-native] [data-aura-panel="right"] :is(
   .Root__right-sidebar-peek, .Root__right-sidebar-overlay, #Desktop_PanelContainer_Id, [data-npv-root]
 ),
@@ -1091,11 +1100,14 @@ html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="dock"] 
 }
 
 html[data-aura-native] [data-aura-panel="dock"] .main-connectBar-connectBar {
-  background-color: var(--aura-normal-glass-detail);
-}
-
-html[data-aura-native] [data-aura-panel="dock"] .main-connectBar-connected {
-  color: var(--aura-native-highlight);
+  --text-base: #fff7ef;
+  --essential-base: var(--text-base);
+  box-sizing: border-box;
+  min-block-size: 24px;
+  border: 1px solid rgb(255 247 239 / 22%);
+  border-radius: 7px;
+  background: rgb(24 19 29 / 88%);
+  color: var(--text-base);
 }
 
 html[data-aura-native-compact] :is([data-aura-panel="left"], [data-aura-panel="main"], [data-aura-panel="right"], [data-aura-panel="dock"]) {

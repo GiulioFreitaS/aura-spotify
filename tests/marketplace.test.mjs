@@ -244,12 +244,22 @@ test("as páginas nativas deixam o vidro aparecer atrás das capas e das faixas"
       content: ""; background-color: black;
     }
     .main-nowPlayingView-section { background-color: var(--section-background-base); }
+    .main-connectBar-connected.encore-bright-accent-set { --text-base: #201920; --essential-base: #201920; }
+    .main-connectBar-textButton span { color: var(--text-base); }
+    .main-connectBar-connected svg { fill: var(--essential-base); }
   ` });
   await page.locator("#main").evaluate((main, cover) => {
     main.innerHTML = `<div class="desktop-shell">
       <header id="global-nav-bar"></header>
       <article id="main-view">
         <div class="main-home-homeHeader" style="background-color: teal"></div>
+        <div class="before-scroll-node">
+          <div data-testid="overscroll-background" style="background-color: maroon"></div>
+          <div id="radio-hero">
+            <div data-testid="background-image" style="background-image: url(${cover})"></div>
+            <div style="background: linear-gradient(maroon, black)"></div>
+          </div>
+        </div>
         <section data-testid="playlist-page" style="background: navy">
           <div class="main-entityHeader-backgroundColor" style="background: linear-gradient(blue, navy)"></div>
           <img src="${cover}" width="64" height="64" alt="Playlist cover">
@@ -268,14 +278,19 @@ test("as páginas nativas deixam o vidro aparecer atrás das capas e das faixas"
           </div>
         </aside>
       </aside>
-      <footer class="desktop-dock"></footer>
+      <footer class="desktop-dock">
+        <div class="main-connectBar-connectBar main-connectBar-connected encore-bright-accent-set">
+          <svg viewBox="0 0 8 8" width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="3"></circle></svg>
+          <button class="main-connectBar-textButton"><span>Playing on Phone</span></button>
+        </div>
+      </footer>
     </div>`;
   }, albumArt);
   await page.locator("html[data-aura-native]").waitFor();
   for (const selector of [
     ".main-home-homeHeader", "[data-testid='playlist-page']", ".main-entityHeader-backgroundColor",
     ".playlist-playlist-playlistContent", ".playlist-playlist-actionBarBackground-background",
-    "#Desktop_PanelContainer_Id", "[data-npv-root]",
+    "#Desktop_PanelContainer_Id", "[data-npv-root]", "[data-testid='overscroll-background']",
   ]) {
     const surface = await page.locator(selector).evaluate((node) => {
       const { backgroundColor, backgroundImage } = getComputedStyle(node);
@@ -288,6 +303,13 @@ test("as páginas nativas deixam o vidro aparecer atrás das capas e das faixas"
   assert.equal(await page.locator("#Desktop_PanelContainer_Id").evaluate((node) =>
     getComputedStyle(node, "::before").backgroundColor), "rgba(0, 0, 0, 0)");
   assert.match(await page.locator("#lyrics-npv-section").evaluate((node) => getComputedStyle(node).backgroundColor), /, 0\.17\)$/);
+  assert.equal(await page.locator("#radio-hero").evaluate((node) => getComputedStyle(node).display), "none");
+  const deviceBar = page.locator(".main-connectBar-connected");
+  assert.equal(await deviceBar.evaluate((node) => getComputedStyle(node).backgroundColor), "rgba(24, 19, 29, 0.88)");
+  assert.equal(await deviceBar.locator("svg").evaluate((node) => getComputedStyle(node).fill), "rgb(255, 247, 239)");
+  const deviceButton = page.getByRole("button", { name: "Playing on Phone" });
+  assert.equal(await deviceButton.locator("span").evaluate((node) => getComputedStyle(node).color), "rgb(255, 247, 239)");
+  await deviceButton.click();
   await page.getByRole("heading", { name: "Liked Songs" }).waitFor();
   await page.getByRole("img", { name: "Playlist cover" }).evaluate((img) => img.decode());
   await page.getByRole("button", { name: "Play", exact: true }).click();
