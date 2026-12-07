@@ -1,6 +1,6 @@
 # AURA
 
-[Português](README.md) · [English](README.en.md) · **Türkçe**
+[English](README.md) · [Português](README.pt-BR.md) · **Türkçe**
 
 **Windows, Linux ve macOS'taki Spotify masaüstü uygulaması için bir Spicetify teması ve eklentisi.** AURA; kitaplığı, gezinme alanını ve “Şimdi Çalıyor” panelini ayrı yüzen yüzeylere yerleştirir. Sürükleyici modda albüm kapağı dönen bir plağa dönüşür.
 
@@ -19,6 +19,8 @@
 ### Sürükleyici modda şarkı sözleri
 
 ![Plağın yanındaki yan panelde şarkı sözleri](docs/media/aura-letras.png)
+
+Önizlemelerde örnek parçalar kullanılmıştır. Duvar kâğıdı ve kapaklar NASA, ESA, CSA ve STScI'nin görüntüsünden uyarlanmıştır. [Webb’in Kozmik Uçurumlar görüntüsü](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/)
 
 ## Özellikler
 

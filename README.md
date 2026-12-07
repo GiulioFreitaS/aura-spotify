@@ -1,77 +1,79 @@
 # AURA
 
-**Português** · [English](README.en.md) · [Türkçe](README.tr.md)
+**English** · [Português](README.pt-BR.md) · [Türkçe](README.tr.md)
 
-**Tema e extensão para o Spotify desktop no Windows, Linux e macOS.** AURA coloca a biblioteca, a navegação e a reprodução em painéis flutuantes. O modo imersivo leva a capa para um vinil que gira junto com a música.
+**A Spicetify theme and extension for Spotify on Windows, Linux, and macOS.** AURA gives the library, browsing view, and Now Playing panel their own floating surfaces. Immersive mode turns the album cover into a spinning record.
 
-[Demonstração](#demonstração) · [Instalação](#instalação) · [Atualizações do Spotify](#atualizações-do-spotify) · [Como usar](#como-usar) · [Desenvolvimento](#desenvolvimento)
+[Demo](#demo) · [Installation](#installation) · [Spotify updates](#spotify-updates) · [Using AURA](#using-aura) · [Development](#development)
 
-## Demonstração
+## Demo
 
-### Modo imersivo com fila
+### Immersive player and queue
 
-![Modo imersivo do AURA com disco, fila de reprodução e player flutuante](docs/media/aura-imersivo.png)
+![AURA in immersive mode with a vinyl record, a playback queue, and floating controls](docs/media/aura-imersivo.png)
 
-### Janela do Spotify
+### Desktop layout with adjustable glass
 
-![Janela normal do Spotify com navegação em ilha, três painéis e player flutuante](docs/media/aura-paineis.png)
+![Three translucent floating panels reveal the wallpaper behind the library, album page, and Now Playing view](docs/media/aura-paineis.png)
 
-### Letras no modo imersivo
+### Immersive lyrics
 
-![Letras no painel lateral ao lado do disco de vinil](docs/media/aura-letras.png)
+![Synchronized lyrics next to the vinyl record with per-track timing controls](docs/media/aura-letras.png)
 
-## Recursos
+These previews use demo tracks. The wallpaper and covers use an image by NASA, ESA, CSA, and STScI. [Webb’s Cosmic Cliffs](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/)
 
-### Janela do Spotify
+## Features
 
-- **Três painéis em perspectiva** para biblioteca, conteúdo e faixa atual, com uma ilha de navegação e um player flutuante.
-- **Iluminação por álbum** nas bordas, na ilha e no player. A cor acompanha a faixa em reprodução, inclusive com um papel de parede personalizado.
-- **Animações de navegação** em páginas, menus, cards e controles. Ao iniciar uma faixa, a miniatura viaja até o painel de reprodução. Ao abrir um álbum, a capa cresce até o cabeçalho e retorna ao card de origem se ele estiver visível.
-- **Papel de parede configurável.** O AURA usa a capa do álbum por padrão. Para usar o papel de parede do sistema, escolha o arquivo da imagem nos ajustes. O mesmo fundo vale para a janela em painéis.
+### Desktop layout
 
-### Modo imersivo
+- **Three floating panels with perspective** for your library, browsing, and the current track, plus a floating navigation bar and player.
+- **Album-based lighting** along the panel edges, navigation bar, and player. The light changes with the current track and also works with custom wallpaper.
+- **Animations across pages, menus, cards, and controls.** Start a track from a card to see its cover travel toward Now Playing or the player bar. Open an album to see its artwork expand into the header and return to the original card when that card is visible.
+- **Customizable wallpaper.** AURA uses the album cover by default. To match your system wallpaper, select the image file in the immersive settings. The same background fills the space behind the floating panels.
 
-- **Vinil com a capa inteira**, fundo configurável, relógio opcional e controles de reprodução, volume, posição na faixa, aleatório, repetição e curtidas.
-- **Fila interativa** com as faixas adicionadas manualmente acima das próximas do álbum ou da playlist. Selecione uma faixa para pular até ela.
-- **Letras no painel lateral ou abaixo do vinil**, com indicação de sincronização por palavra, por linha ou texto simples, conforme a faixa. [LRCLIB](https://lrclib.net/docs)
-- **Ajustes persistentes** para transparência dos painéis, cor, fundo, atalho, escurecimento, tamanho do disco e profundidade. **Reduzir movimento** também vale para a janela normal.
+### Immersive mode
 
-## Instalação
+- **A spinning record with album artwork**, a customizable background, an optional clock, and controls for playback, volume, seeking, shuffle, repeat, and liked tracks.
+- **An interactive queue** that puts manually queued tracks above the upcoming album or playlist tracks. Select a track to jump to it.
+- **Lyrics in the side panel or below the record**, with word-by-word timing, line timing, or plain text depending on the track. [LRCLIB](https://lrclib.net/docs)
+- **Saved settings** for panel transparency, color, wallpaper, keyboard shortcut, dimming, record size, and 3D depth. Reduce motion also applies to the desktop layout.
 
-### Pelo Marketplace
+## Installation
 
-1. Instale o Spicetify e o Marketplace pelo guia oficial.
-2. No Spotify, abra **Marketplace → Temas** e procure **AURA**.
-3. Instale o tema e reinicie o Spotify se o Marketplace pedir. O tema carrega o modo imersivo, a fila e as letras.
+### Install from Marketplace
 
-[Instalação do Spicetify e do Marketplace](https://spicetify.app/docs/getting-started)
+1. Install Spicetify and Marketplace using the official guide.
+2. In Spotify, open **Marketplace → Themes** and search for **AURA**.
+3. Install the theme and restart Spotify if prompted. AURA loads its immersive player, queue, and lyrics with the theme.
 
-### Compatibilidade
+[Set up Spicetify and Marketplace](https://spicetify.app/docs/getting-started)
 
-| Sistema | Faixas do Spotify suportadas pelo Spicetify 2.46.7 |
+### Compatibility
+
+| Platform | Spotify versions supported by Spicetify 2.46.7 |
 | --- | --- |
-| Windows | 1.2.14 a 1.3.9 |
-| Linux | 1.2.14 a 1.3.8 |
-| macOS | 1.2.14 a 1.3.9 |
+| Windows | 1.2.14 through 1.3.9 |
+| Linux | 1.2.14 through 1.3.8 |
+| macOS | 1.2.14 through 1.3.9 |
 
-A referência de teste do AURA no cliente desktop é o Spotify **1.3.9.2055 no Windows**. A matriz do projeto exercita o pacote e a interface em Chromium no Windows, Linux e macOS. [Notas do Spicetify 2.46.7](https://github.com/spicetify/cli/releases/tag/v2.46.7)
+AURA's Spotify desktop test reference is **1.3.9.2055 on Windows**. The repository checks exercise the package and UI in Chromium on Windows, Linux, and macOS. [Spicetify 2.46.7 release notes](https://github.com/spicetify/cli/releases/tag/v2.46.7)
 
-### Instalação manual no Windows
+### Manual installation on Windows
 
-#### 1. Preparar o Spotify e baixar o AURA
+#### 1. Set up Spotify and get AURA
 
-Abra o Spotify e entre com sua conta. Instale o Spicetify pelo guia oficial e reabra o PowerShell para reconhecer o comando. [Instalação do Spicetify no Windows](https://spicetify.app/docs/getting-started#windows)
+Open Spotify and sign in. Install Spicetify using its Windows guide, then reopen PowerShell so the command is available. [Install Spicetify on Windows](https://spicetify.app/docs/getting-started#windows)
 
-[Baixe o ZIP do AURA](https://github.com/GiulioFreitaS/aura-spotify/archive/refs/heads/main.zip) e extraia a pasta, ou clone o repositório.
+[Download the AURA ZIP](https://github.com/GiulioFreitaS/aura-spotify/archive/refs/heads/main.zip) and extract it, or clone the repository.
 
 ```powershell
 git clone https://github.com/GiulioFreitaS/aura-spotify.git
 Set-Location .\aura-spotify
 ```
 
-Se quiser manter a versão compatível, [bloqueie as atualizações automáticas](#atualizações-do-spotify) antes de sair do Spotify. Aplique a proteção assim que a versão testada estiver instalada.
+To keep the compatible version, [block automatic updates](#spotify-updates) before quitting Spotify. Apply the protection as soon as the tested build is installed.
 
-Abra o PowerShell na pasta que contém `README.md`, `Themes` e `Extensions`. Gere a configuração com `spicetify`. Em uma instalação nova, faça o backup inicial do Spotify original. Se já usa Spicetify, use o backup existente. [Comandos do Spicetify](https://spicetify.app/docs/cli/commands)
+Open PowerShell in the folder containing `README.md`, `Themes`, and `Extensions`. Run `spicetify` to generate the configuration. On a fresh install, back up the original Spotify client. If you already use Spicetify, use your existing backup. [Spicetify CLI commands](https://spicetify.app/docs/cli/commands)
 
 ```powershell
 spicetify --version
@@ -79,19 +81,19 @@ spicetify
 spicetify backup
 ```
 
-#### 2. Ativar o AURA
+#### 2. Apply AURA
 
-Execute o bloco na pasta do projeto. Ele guarda a configuração anterior em um arquivo datado. Anote o caminho exibido para poder restaurá-la.
+Run this block from the project folder. It saves your previous configuration to a dated file. Keep the path it prints so you can restore that configuration later.
 
 <details>
-<summary>Mostrar os comandos de instalação</summary>
+<summary>Show the installation commands</summary>
 
 ```powershell
 $auraData = (spicetify path userdata).Trim()
 $auraConfig = (spicetify -c).Trim()
 
 if (!(Test-Path -LiteralPath $auraConfig -PathType Leaf)) {
-    throw 'Execute spicetify para gerar config-xpui.ini antes de continuar.'
+    throw 'Run spicetify to generate config-xpui.ini before continuing.'
 }
 
 $auraFiles = [ordered]@{
@@ -104,14 +106,14 @@ $auraFiles = [ordered]@{
 foreach ($auraRelativePath in $auraFiles.Values) {
     $auraTarget = Join-Path $auraData $auraRelativePath
     if (Test-Path -LiteralPath $auraTarget) {
-        throw 'Já existe uma instalação do AURA. Consulte a seção Atualizar.'
+        throw 'AURA is already installed. See the Updating section.'
     }
 }
 
 $auraBackupName = 'AURA-config-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.ini'
 $auraBackup = Join-Path ([IO.Path]::GetTempPath()) $auraBackupName
 Copy-Item -LiteralPath $auraConfig -Destination $auraBackup -ErrorAction Stop
-Write-Output "Backup da configuração em $auraBackup"
+Write-Output "Configuration backup saved to $auraBackup"
 
 foreach ($auraFile in $auraFiles.GetEnumerator()) {
     $auraTarget = Join-Path $auraData $auraFile.Value
@@ -121,95 +123,95 @@ foreach ($auraFile in $auraFiles.GetEnumerator()) {
 }
 
 spicetify config extensions aura.js
-if ($LASTEXITCODE -ne 0) { throw 'Falha ao ativar a extensão AURA.' }
+if ($LASTEXITCODE -ne 0) { throw 'Could not enable the AURA extension.' }
 
 spicetify config current_theme AURA color_scheme Vinil inject_css 1 replace_colors 1 expose_apis 1
-if ($LASTEXITCODE -ne 0) { throw 'Falha ao selecionar o tema AURA.' }
+if ($LASTEXITCODE -ne 0) { throw 'Could not select the AURA theme.' }
 
 spicetify apply
-if ($LASTEXITCODE -ne 0) { throw 'Falha ao aplicar o AURA ao Spotify.' }
+if ($LASTEXITCODE -ne 0) { throw 'Could not apply AURA to Spotify.' }
 ```
 
 </details>
 
-## Atualizações do Spotify
+## Spotify updates
 
-Ao atualizar o Spotify, confira a compatibilidade e reaplique o Spicetify. [Atualizações do Spicetify](https://spicetify.app/docs/getting-started#updating)
+After updating Spotify, check version compatibility and reapply Spicetify. [Updating Spicetify](https://spicetify.app/docs/getting-started#updating)
 
-No Windows, o cliente pode atualizar na próxima abertura e substituir os arquivos que carregam o Spicetify. Para manter o Spotify na **1.3.9.2055**, use o comando abaixo no PowerShell, na pasta do AURA.
+On Windows, the desktop client can update itself on launch and replace the files that load Spicetify. To keep Spotify at **1.3.9.2055**, run this command in PowerShell from the AURA folder.
 
 ```powershell
 .\Windows\Atualizacoes-AURA.ps1 block
 ```
 
-O bloqueio usa permissões locais na pasta `%LOCALAPPDATA%\Spotify\Update`. Ele vale ao abrir pelo atalho normal e após reiniciar o Windows. Se já existir uma atualização pendente, o script guarda os arquivos em uma pasta `Update-AURA-*` ao lado. [Proteção do atualizador no Spicetify](https://github.com/spicetify/cli/releases/tag/v3.0.0-beta.14)
+The block uses local permissions on `%LOCALAPPDATA%\Spotify\Update`. It applies when launching from the regular Spotify shortcut and after a Windows restart. If an update is already staged, the script saves its files in an adjacent `Update-AURA-*` folder. [Spicetify update folder protection](https://github.com/spicetify/cli/releases/tag/v3.0.0-beta.14)
 
-| Quando usar | Comando |
+| Action | Command |
 | --- | --- |
-| Conferir o bloqueio | `.\Windows\Atualizacoes-AURA.ps1 status` |
-| Liberar as atualizações | `.\Windows\Atualizacoes-AURA.ps1 unblock` |
-| Bloquear e abrir o Spotify | `.\Windows\Iniciar-AURA.ps1 -BloquearAtualizacoes` |
+| Check whether updates are blocked | `.\Windows\Atualizacoes-AURA.ps1 status` |
+| Allow automatic updates again | `.\Windows\Atualizacoes-AURA.ps1 unblock` |
+| Block updates and start Spotify | `.\Windows\Iniciar-AURA.ps1 -BloquearAtualizacoes` |
 
-### Quando o layout volta ao padrão
+### If Spotify returns to its default layout
 
-Se o Spotify já atualizou, volte à **1.3.9.2055** do instalador desktop e aplique o bloqueio antes de reiniciar o cliente. Se já tiver ativado o AURA, o iniciador pode reaplicar a personalização e abrir o Spotify em seguida.
+If Spotify already updated, restore desktop version **1.3.9.2055** and block updates before restarting it. If you have already set up AURA, the launcher can reapply the customization and open Spotify.
 
 ```powershell
 .\Windows\Iniciar-AURA.ps1 -BloquearAtualizacoes -Reaplicar
 ```
 
-Para reaplicar o AURA instalado manualmente, execute `spicetify apply` depois de bloquear as atualizações e fechar o Spotify.
+To reapply a manual installation, run `spicetify apply` after blocking updates and closing Spotify.
 
-## Como usar
+## Using AURA
 
-| Ação | Onde encontrar |
+| Action | Where to find it |
 | --- | --- |
-| Abrir o modo imersivo | **Ctrl + Alt + A** (Control + Option + A no macOS) ou botão com ícone de disco no player. O menu do perfil também pode oferecer **AURA · Modo imersivo**. |
-| Voltar ao Spotify | **Esc** ou **Sair**. Nos ajustes, o primeiro **Esc** volta ao modo imersivo. |
-| Alternar o layout em painéis | Ícone de disco na navegação, **AURA · Layout em painéis** no perfil ou **Ajustes → Layout em painéis** no modo imersivo. |
-| Mudar o fundo | **Ajustes** no modo imersivo. É possível escolher uma imagem ou voltar a usar a capa do álbum. |
-| Deixar o vidro mais transparente | **Ajustes → Cena e cor → Transparência dos painéis**. O controle vale para a janela normal e o modo imersivo. |
-| Mostrar letras | **Letras** no menu lateral. Use **−** e **+** no painel da letra para acertar o tempo da faixa atual em passos de 0,1 s. Clique no valor para voltar ao atraso padrão. |
-| Reduzir as animações | **Ajustes → Reduzir movimento**. O AURA também respeita a preferência de movimento reduzido do sistema. |
+| Open immersive mode | Press **Ctrl + Alt + A** (Control + Option + A on macOS), or click the record icon in the player bar. The profile menu may also show **AURA · Immersive mode**. |
+| Return to Spotify | Press **Esc** or select **Exit**. From settings, the first **Esc** returns to immersive mode. |
+| Toggle the floating panels | Use the disc icon in the navigation bar, **AURA · Floating panels** in the profile menu, or **Settings → Floating panels** in immersive mode. |
+| Change the background | Open **Settings** in immersive mode to choose an image or switch back to album artwork. |
+| Make the glass more transparent | Go to **Settings → Scene and color → Panel transparency**. The slider applies to the desktop layout and immersive mode. |
+| Show lyrics | Select **Lyrics** in the side menu. Use **−** and **+** in the lyrics panel to adjust the current track in 0.1-second steps. Select the value to restore the default delay. |
+| Reduce animations | Open **Settings → Reduce motion**. AURA also respects your system's reduced-motion preference. |
 
-O AURA lê o idioma do Spotify ao abrir. A interface está disponível em português, inglês e turco. Para outros idiomas do Spotify, o AURA usa inglês.
+AURA reads Spotify's language when it opens. The interface is available in English, Portuguese, and Turkish, with English used for other Spotify languages.
 
-Em janelas estreitas ou baixas, o AURA mantém o papel de parede e o visual dos painéis no layout compacto do Spotify. Maximize a janela para ver os painéis em perspectiva e a navegação flutuante.
+In narrow or short windows, AURA keeps the wallpaper and panel styling using Spotify's compact layout. Maximize the window to get the angled panels and floating navigation.
 
-O AURA prioriza a letra sincronizada do Spotify para a faixa em reprodução. Se precisar recorrer ao LRCLIB, consulta título, artista, álbum e duração para encontrar a versão certa. A posição da música controla o destaque quando há marcações de tempo. O atraso manual aceita até cinco segundos em cada direção. [API do LRCLIB](https://lrclib.net/docs)
+AURA prioritizes synchronized Spotify lyrics for the track playing. When it falls back to LRCLIB, it uses the track title, artist, album, and duration to find the right version. Playback position drives the highlighting when timing data is available. You can shift the lyrics up to five seconds in either direction. [LRCLIB API](https://lrclib.net/docs)
 
-## Atualizar
+## Updating
 
-Pelo Marketplace, abra **Instalados** e aplique a atualização quando estiver disponível.
+For Marketplace installs, use **Installed** to apply updates when they become available.
 
-Para a instalação manual no Windows, guarde uma cópia dos arquivos atuais e atualize `Themes\AURA\user.css`, `Extensions\aura.js` e os módulos `aura-lyrics` e `aura-native` em `Extensions\node_modules` na pasta de dados do Spicetify. Rode `spicetify apply` para carregar a atualização. [Módulos JavaScript do Spicetify](https://spicetify.app/docs/development/js-modules)
+For a manual install on Windows, back up your current files, then update `Themes\AURA\user.css`, `Extensions\aura.js`, and the `aura-lyrics` and `aura-native` modules under `Extensions\node_modules` in your Spicetify data folder. Run `spicetify apply` to load the update. [Spicetify JavaScript modules](https://spicetify.app/docs/development/js-modules)
 
-## Voltar à configuração anterior
+## Restoring your previous setup
 
-Pelo Marketplace, remova o AURA em **Instalados**.
+For Marketplace installs, remove AURA under **Installed**.
 
-Para restaurar a instalação manual no Windows, atribua a `$auraBackup` o caminho guardado na instalação.
+For a manual install on Windows, set `$auraBackup` to the path printed during installation.
 
 ```powershell
 Copy-Item -LiteralPath $auraBackup -Destination (spicetify -c).Trim() -Force -ErrorAction Stop
 ```
 
-Use `spicetify apply` para reaplicar seus ajustes anteriores. Se o Spotify estava original antes da instalação, use `spicetify restore`. [Restauração do Spicetify](https://spicetify.app/docs/cli/commands#restore)
+Run `spicetify apply` to reload your previous customizations. If you were using the original Spotify client before installing AURA, run `spicetify restore`. [Spicetify restore command](https://spicetify.app/docs/cli/commands#restore)
 
-Para liberar futuras atualizações do Spotify, execute `.\Windows\Atualizacoes-AURA.ps1 unblock`.
+To allow future Spotify updates, run `.\Windows\Atualizacoes-AURA.ps1 unblock`.
 
-## Desenvolvimento
+## Development
 
-| Pasta | Conteúdo |
+| Folder | Contents |
 | --- | --- |
-| [Themes/AURA](Themes/AURA) | Estilos e paleta do tema |
-| [Extensions](Extensions) | Extensão, integração com o player, animações e letras |
-| [Windows](Windows) | Iniciador e proteção da versão do Spotify para Windows |
-| [tests](tests) | Verificações de letras e da interface do Marketplace |
+| [Themes/AURA](Themes/AURA) | Theme styles and colors |
+| [Extensions](Extensions) | Player integration, animations, and lyrics |
+| [Windows](Windows) | Launcher and Spotify version protection for Windows |
+| [tests](tests) | Lyrics and Marketplace UI tests |
 
-O manifesto aponta para o tema, a paleta, a prévia e o script empacotado que o GitHub Pages serve ao Marketplace.
+The root manifest points to the theme, palette, preview, and bundled script that GitHub Pages serves to Marketplace.
 
-Rode na raiz do projeto com Node.js 22 ou superior.
+Run the checks from the project root with Node.js 22 or later.
 
 ```sh
 npm ci
@@ -219,8 +221,8 @@ npx playwright install chromium
 npm run test:marketplace
 ```
 
-Para testar no Spotify, troque de faixa e confira o vinil, a fila e as letras. Escolha um fundo local e volte à capa do álbum. Veja o [histórico de decisões](docs/DECISOES.md).
+In Spotify, change tracks and check the record, queue, and lyrics. Pick a local image and switch back to the album cover. See the [Portuguese decision log](docs/DECISOES.md).
 
-## Créditos
+## Credits
 
-AURA é uma personalização independente para o Spotify desktop. As letras vêm do Spotify ou do LRCLIB. O módulo de letras inclui js-yaml. [Spicetify](https://spicetify.app/) · [LRCLIB](https://lrclib.net/) · [Licença do js-yaml](Extensions/aura-lyrics/LICENSE-js-yaml.txt)
+AURA is an independent customization for Spotify desktop. Lyrics come from Spotify or LRCLIB. The lyrics module includes js-yaml. [Spicetify](https://spicetify.app/) · [LRCLIB](https://lrclib.net/) · [js-yaml license](Extensions/aura-lyrics/LICENSE-js-yaml.txt)
