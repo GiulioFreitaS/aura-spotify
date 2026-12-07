@@ -3,13 +3,16 @@
 
   const PREFERENCES_KEY = "aura:preferences";
   const VISUAL_DEFAULTS = {
-    dim: 32, colorMode: "album", accent: "#dba581", discSize: 100, depth: 72,
+    dim: 32, colorMode: "album", accent: "#dba581", discSize: 100, depth: 72, panelTransparency: 0,
     lyricsSize: 100, lyricsPosition: "side", showClock: true, showQueue: true,
     reduceMotion: false, autoHide: false,
   };
   const NATIVE_DEFAULTS = { nativeLayout: true };
-  const DEFAULTS = { version: 4, modifiers: "ctrl-alt", key: "A", background: null, lyricsOffsetMs: 0, ...VISUAL_DEFAULTS, ...NATIVE_DEFAULTS };
-  const VISUAL_RANGES = { dim: [0, 80], discSize: [70, 116], depth: [0, 100], lyricsSize: [80, 135] };
+  const DEFAULTS = {
+    version: 4, modifiers: "ctrl-alt", key: "A", background: null, lyricsOffsetMs: 0, lyricsTrackOffsets: {},
+    ...VISUAL_DEFAULTS, ...NATIVE_DEFAULTS,
+  };
+  const VISUAL_RANGES = { dim: [0, 80], discSize: [70, 116], depth: [0, 100], lyricsSize: [80, 135], panelTransparency: [0, 100] };
   const VISUAL_TOGGLES = ["showClock", "showQueue", "reduceMotion", "autoHide"];
   const TOGGLES = [...VISUAL_TOGGLES, "nativeLayout"];
   const HEX_COLOR = /^#[a-f\d]{6}$/i;
@@ -18,6 +21,9 @@
   const THEME_ID = "aura-immersive";
   const IDLE_DELAY = 3600;
   const PLAYER_FALLBACK_DELAY = 500;
+  const MAX_LYRICS_OFFSET = 5000;
+  const MAX_SAVED_OFFSETS = 60;
+  const TRACK_URI = /^spotify:track:[a-z\d]{1,22}$/i;
 
   const MESSAGES = {
     settings: ["Ajustes", "Settings", "Ayarlar"],
@@ -53,6 +59,7 @@
     chooseImage: ["Escolher imagem", "Choose image", "Görsel seç"],
     useAlbumCover: ["Usar capa do álbum", "Use album cover", "Albüm kapağını kullan"],
     dimming: ["Escurecimento", "Dimming", "Karartma"],
+    panelTransparency: ["Transparência dos painéis", "Panel transparency", "Panel saydamlığı"],
     accentColor: ["Cor de destaque", "Accent color", "Vurgu rengi"],
     fromAlbumCover: ["Da capa", "From album cover", "Albüm kapağından"],
     chooseAccent: ["Escolher cor de destaque", "Choose accent color", "Vurgu rengini seç"],
@@ -67,9 +74,13 @@
     sidePanel: ["Painel lateral", "Side panel", "Yan panel"],
     belowRecord: ["Abaixo do disco", "Below the record", "Plağın altında"],
     textSize: ["Tamanho do texto", "Text size", "Metin boyutu"],
-    lyricsDelay: ["Atraso (ms)", "Delay (ms)", "Gecikme (ms)"],
+    lyricsDelay: ["Atraso padrão (ms)", "Default delay (ms)", "Varsayılan gecikme (ms)"],
     reset: ["Zerar", "Reset", "Sıfırla"],
     lyricsOffsetHelp: ["Valores positivos fazem a letra aparecer mais tarde.", "Positive values make lyrics appear later.", "Pozitif değerler şarkı sözlerinin daha geç görünmesini sağlar."],
+    trackTiming: ["Sincronia desta faixa", "Timing for this track", "Bu parçanın zamanlaması"],
+    earlierLyrics: ["Adiantar a letra em 0,1 s", "Show lyrics 0.1 s earlier", "Sözleri 0,1 sn erken göster"],
+    laterLyrics: ["Atrasar a letra em 0,1 s", "Show lyrics 0.1 s later", "Sözleri 0,1 sn geç göster"],
+    resetTrackTiming: ["Voltar ao atraso padrão", "Restore the default delay", "Varsayılan gecikmeye dön"],
     keyboardShortcut: ["Atalho de teclado", "Keyboard shortcut", "Klavye kısayolu"],
     modifierKeys: ["Teclas modificadoras", "Modifier keys", "Değiştirici tuşlar"],
     shortcutLetter: ["Letra do atalho", "Shortcut letter", "Kısayol harfi"],
@@ -182,10 +193,17 @@
             <header class="aura-lyrics-header">
               <h2 id="aura-lyrics-title"><span class="aura-icon" data-icon="lyrics" aria-hidden="true"></span>${text.lyricsHeading}</h2>
               <p class="aura-lyrics-meta" data-lyrics="meta" hidden>
-                <a data-lyrics="source" href="https://lrclib.net/" target="_blank" rel="noopener noreferrer">LRCLIB</a>
+                <a data-lyrics="source" target="_blank" rel="noopener noreferrer"></a>
                 <span data-lyrics="kind" hidden></span>
               </p>
             </header>
+            <div class="aura-lyrics-timing" data-lyrics="timing" role="group" aria-label="${text.trackTiming}" hidden>
+              <button type="button" data-aura="lyricsEarlier" aria-label="${text.earlierLyrics}" title="${text.earlierLyrics}">−</button>
+              <button type="button" data-aura="resetTrackTiming" aria-label="${text.resetTrackTiming}" title="${text.resetTrackTiming}">
+                <span data-aura="trackOffsetValue">0 s</span>
+              </button>
+              <button type="button" data-aura="lyricsLater" aria-label="${text.laterLyrics}" title="${text.laterLyrics}">+</button>
+            </div>
             <p class="aura-lyrics-status" data-lyrics="status" role="status"></p>
             <button type="button" class="aura-lyrics-retry" data-lyrics="retry" hidden>${text.retry}</button>
             <div class="aura-lyrics-scroll" data-lyrics="scroll" role="region" aria-label="${text.trackLyrics}" tabindex="0" hidden></div>
@@ -236,6 +254,7 @@
               <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/bmp" data-aura="file" hidden>
             </div>
             <label class="aura-setting-slider">${text.dimming}<input class="aura-range" type="range" data-aura="dim" min="0" max="80" step="1"></label>
+            <label class="aura-setting-slider">${text.panelTransparency}<input class="aura-range" type="range" data-aura="panelTransparency" min="0" max="100" step="1"></label>
             <div class="aura-setting-options">
               <label for="aura-color-mode">${text.accentColor}</label>
               <select id="aura-color-mode" data-aura="colorMode">
@@ -268,7 +287,7 @@
             <label class="aura-setting-slider">${text.textSize}<input class="aura-range" type="range" data-aura="lyricsSize" min="80" max="135" step="1"></label>
             <div class="aura-setting-options">
               <label for="aura-lyrics-offset">${text.lyricsDelay}</label>
-              <input id="aura-lyrics-offset" type="number" min="-5000" max="5000" step="100" data-aura="lyricsOffset" aria-describedby="aura-lyrics-offset-help">
+              <input id="aura-lyrics-offset" type="number" min="-${MAX_LYRICS_OFFSET}" max="${MAX_LYRICS_OFFSET}" step="100" data-aura="lyricsOffset" aria-describedby="aura-lyrics-offset-help">
               <button type="button" data-aura="resetLyricsOffset">${text.reset}</button>
             </div>
             <p id="aura-lyrics-offset-help">${text.lyricsOffsetHelp}</p>
@@ -300,7 +319,9 @@
 
   function validatePreferences(value) {
     if (![1, 2, 3, DEFAULTS.version].includes(value?.version)) return { ...DEFAULTS };
-    const { modifiers, key, background, lyricsOffsetMs } = value;
+    const { modifiers, key, background, lyricsOffsetMs, lyricsTrackOffsets } = value;
+    const validOffset = (offset) => Number.isSafeInteger(offset) && Math.abs(offset) <= MAX_LYRICS_OFFSET;
+    const offsets = lyricsTrackOffsets && typeof lyricsTrackOffsets === "object" ? Object.entries(lyricsTrackOffsets) : [];
     const visual = { ...VISUAL_DEFAULTS, ...NATIVE_DEFAULTS };
     for (const [setting, [min, max]] of Object.entries(VISUAL_RANGES)) {
       if (Number.isInteger(value[setting]) && value[setting] >= min && value[setting] <= max) visual[setting] = value[setting];
@@ -319,7 +340,8 @@
       background: typeof background === "string" &&
         background.length <= MAX_IMAGE_DATA &&
         /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(background) ? background : null,
-      lyricsOffsetMs: Number.isSafeInteger(lyricsOffsetMs) && Math.abs(lyricsOffsetMs) <= 5000 ? lyricsOffsetMs : 0,
+      lyricsOffsetMs: validOffset(lyricsOffsetMs) ? lyricsOffsetMs : 0,
+      lyricsTrackOffsets: Object.fromEntries(offsets.filter(([uri, offset]) => TRACK_URI.test(uri) && validOffset(offset)).slice(-MAX_SAVED_OFFSETS)),
     };
   }
 
@@ -487,6 +509,7 @@
       : /^tr(?:[-_]|$)/i.test(locale) ? ["tr-TR", 2] : ["en", 1];
     const text = Object.fromEntries(Object.entries(MESSAGES).map(([key, values]) => [key, values[column]]));
     const immersiveLabel = "AURA · " + text.immersiveMode;
+    const offsetFormat = new Intl.NumberFormat(lang, { maximumFractionDigits: 1, signDisplay: "exceptZero" });
     const player = spicetify.Player;
     const readPlayerState = () => spicetify.Platform.PlayerAPI?.getState?.() ?? player.data;
     const trackFromState = (state) => state?.item ?? state?.track ?? null;
@@ -541,6 +564,7 @@
     let lyricsTrack = null;
     let lyricsView;
     let lyricsModule;
+    let lyricsFrame;
     let playing = false;
     let listening = false;
     let playerTimer;
@@ -582,7 +606,30 @@
       if (range.getAttribute("aria-valuetext") !== text) range.setAttribute("aria-valuetext", text);
     }
 
-    function paintProgress(position = player.getProgress()) {
+    function playbackPosition(state = readPlayerState()) {
+      const position = state?.positionAsOfTimestamp;
+      if (!Number.isFinite(position)) return player.getProgress();
+      if (state.isPaused || state.is_paused || state.isBuffering || state.is_buffering) return position;
+      if (!Number.isFinite(state.timestamp)) return player.getProgress();
+      const speed = Number.isFinite(state.speed) ? Math.max(0, state.speed) : 1;
+      return position + Math.max(0, Date.now() - state.timestamp) * speed;
+    }
+
+    function lyricsOffset() {
+      return prefs.lyricsTrackOffsets[lyricsTrack?.uri] ?? prefs.lyricsOffsetMs;
+    }
+
+    function paintLyricsFrame() {
+      lyricsFrame = undefined;
+      if (!playing || !dialog.open || document.hidden || ui.lyrics.hidden || !lyricsView?.isTimed()) return;
+      const state = readPlayerState();
+      if (trackFromState(state)?.uri === lyricsTrack?.uri && drag?.slider !== ui.seek) {
+        lyricsView.updateTime(playbackPosition(state), lyricsOffset());
+      }
+      lyricsFrame = requestAnimationFrame(paintLyricsFrame);
+    }
+
+    function paintProgress(position = playbackPosition()) {
       const duration = clamp(player.getDuration(), Number.MAX_SAFE_INTEGER);
       const elapsed = clamp(position, duration);
       const elapsedLabel = player.formatTime(elapsed);
@@ -592,8 +639,16 @@
       updateText(ui.duration, durationLabel);
       paintRange(ui.seek, duration ? Math.round(elapsed / duration * 1000) : 0, elapsedLabel + text.timeSeparator + durationLabel);
       if (lyricsView && !ui.lyrics.hidden && dialog.open && !document.hidden) {
+        const offset = lyricsOffset();
+        updateText(ui.trackOffsetValue, offsetFormat.format(offset / 1000) + " s");
+        ui.resetTrackTiming.disabled = prefs.lyricsTrackOffsets[lyricsTrack?.uri] === undefined;
+        ui.lyricsEarlier.disabled = offset <= -MAX_LYRICS_OFFSET;
+        ui.lyricsLater.disabled = offset >= MAX_LYRICS_OFFSET;
         lyricsView.setTrack(lyricsTrack, duration);
-        lyricsView.updateTime(elapsed, prefs.lyricsOffsetMs);
+        lyricsView.updateTime(elapsed, offset);
+        if (playing && lyricsFrame === undefined && lyricsView.isTimed()) {
+          lyricsFrame = requestAnimationFrame(paintLyricsFrame);
+        }
       }
     }
 
@@ -608,7 +663,7 @@
       const track = trackFromState(state);
       if (track !== current) syncTrack(track);
       syncPlayback(state);
-      if (drag?.slider !== ui.seek) paintProgress();
+      if (drag?.slider !== ui.seek) paintProgress(playbackPosition(state));
       if (drag?.slider !== ui.volume) paintVolume(player.getVolume());
       const now = performance.now();
       if (forceExtras || now - lastExtras >= PLAYER_FALLBACK_DELAY) {
@@ -702,8 +757,19 @@
       ).map((item) => {
         const occurrence = (occurrences.get(item.uri) ?? 0) + 1;
         occurrences.set(item.uri, occurrence);
-        return { key: item.uid || item.uri + "#" + occurrence, ...trackDetails(item, text) };
+        const uid = item.uid || null;
+        return { uri: item.uri, uid, key: uid || item.uri + "#" + occurrence, ...trackDetails(item, text) };
       });
+    }
+
+    async function playQueuedTrack(origin, { uri, uid }) {
+      const queue = readQueue(spicetify, readPlayerState());
+      const isQueued = (item) => item?.uri === uri && (!uid || item.uid === uid);
+      if (!queue || !(queue.manual.some(isQueued) || queue.next.some(isQueued))) {
+        syncQueue();
+        return;
+      }
+      await control(() => origin.skipToNext({ uri, uid }));
     }
 
     function syncQueue(state) {
@@ -713,9 +779,12 @@
       const next = queueTracks(queue?.next ?? []);
       const status = manual.length || next.length ? "" :
         queue ? text.emptyQueue : text.queueUnavailable;
+      const origin = player.origin ?? spicetify.Platform.PlayerAPI;
+      const canPlayQueuedTrack = typeof origin?.skipToNext === "function";
+      const capabilityChanged = queueSnapshot?.canPlay !== canPlayQueuedTrack;
       const manualSignature = JSON.stringify(manual);
       const nextSignature = JSON.stringify(next);
-      if (queueSnapshot?.status === status && queueSnapshot.manual === manualSignature &&
+      if (!capabilityChanged && queueSnapshot?.status === status && queueSnapshot.manual === manualSignature &&
           queueSnapshot.next === nextSignature) return;
       updateText(ui.queueStatus, status);
       ui.queueStatus.hidden = !status;
@@ -723,9 +792,16 @@
       ui.queueManualGroup.hidden = !manual.length;
       ui.queueNextGroup.hidden = !next.length;
       ui.queueNextHeading.hidden = !manual.length;
-      const rowFor = ({ title, artist, artwork }, arriving) => {
+      const rowFor = (item, arriving) => {
+        const { title, artist, artwork } = item;
         const row = document.createElement("li");
         if (arriving) row.setAttribute("data-aura-queue-arrival", "");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "aura-queue-track";
+        button.disabled = !canPlayQueuedTrack;
+        button.setAttribute("aria-label", text.play + " " + (artist ? title + " · " + artist : title));
+        button.addEventListener("click", () => playQueuedTrack(origin, item));
         const cover = document.createElement("span");
         cover.className = "aura-queue-cover";
         if (artwork) {
@@ -749,18 +825,26 @@
           byline.textContent = artist;
           details.append(byline);
         }
-        row.append(cover, details);
+        button.append(cover, details);
+        if (canPlayQueuedTrack) {
+          const play = document.createElement("span");
+          play.className = "aura-icon aura-queue-play";
+          play.setAttribute("aria-hidden", "true");
+          drawIcon(play, "play");
+          button.append(play);
+        }
+        row.append(button);
         return row;
       };
-      if (queueSnapshot?.manual !== manualSignature) {
+      if (capabilityChanged || queueSnapshot?.manual !== manualSignature) {
         const updating = queueSnapshot !== undefined;
         ui.queueManual.replaceChildren(...manual.map((item) => rowFor(item, updating && !manualQueueKeys.has(item.key))));
         manualQueueKeys = new Set(manual.map((item) => item.key));
       }
-      if (queueSnapshot?.next !== nextSignature) {
+      if (capabilityChanged || queueSnapshot?.next !== nextSignature) {
         ui.queueTracks.replaceChildren(...next.map((item) => rowFor(item, false)));
       }
-      queueSnapshot = { status, manual: manualSignature, next: nextSignature };
+      queueSnapshot = { status, manual: manualSignature, next: nextSignature, canPlay: canPlayQueuedTrack };
     }
 
     function syncTrack(track) {
@@ -821,6 +905,8 @@
         stopQueue?.();
         stopQueue = undefined;
         clearInterval(playerTimer);
+        cancelAnimationFrame(lyricsFrame);
+        lyricsFrame = undefined;
         playing = false;
         dialog.removeAttribute("data-playing");
         lyricsView?.clear();
@@ -866,6 +952,8 @@
       dialog.style.setProperty("--aura-tilt", visual.depth * .2 + "deg");
       dialog.style.setProperty("--aura-disc-scale", visual.discSize / 100);
       dialog.style.setProperty("--aura-lyrics-scale", visual.lyricsSize / 100);
+      dialog.style.setProperty("--aura-glass-amount", visual.panelTransparency / 100);
+      dialog.toggleAttribute("data-aura-clear-glass", visual.panelTransparency > 0);
       dialog.toggleAttribute("data-no-effects", visual.depth === 0);
     }
 
@@ -932,6 +1020,8 @@
       syncPanels();
       showControls();
       if (!open) {
+        cancelAnimationFrame(lyricsFrame);
+        lyricsFrame = undefined;
         lyricsView?.clear();
         return;
       }
@@ -946,7 +1036,8 @@
       status.textContent = text.loadingLyrics;
       lyricsModule ??= import("./node_modules/aura-lyrics/view.mjs").then(({ createLyricsView }) => {
         if (lifetime.signal.aborted) return;
-        lyricsView = createLyricsView(ui.lyrics, lifetime.signal, () => prefs.reduceMotion, text);
+        const cosmos = spicetify.CosmosAsync;
+        lyricsView = createLyricsView(ui.lyrics, lifetime.signal, () => prefs.reduceMotion, text, cosmos?.get?.bind(cosmos));
         if (!ui.lyrics.hidden && dialog.open) paintProgress();
       }).catch(() => {
         status.textContent = text.lyricsModuleError;
@@ -1130,11 +1221,23 @@
       slider.addEventListener("change", () => savePreferences({ [setting]: slider.valueAsNumber }), eventOptions);
     }
     ui.resetVisual.addEventListener("click", () => savePreferences(VISUAL_DEFAULTS), eventOptions);
+    const boundLyricsOffset = (offset) => Math.round(Math.max(-MAX_LYRICS_OFFSET, Math.min(MAX_LYRICS_OFFSET, offset)));
     ui.lyricsOffset.addEventListener("change", () => {
       const offset = ui.lyricsOffset.valueAsNumber;
-      savePreferences({ lyricsOffsetMs: Number.isFinite(offset) ? Math.round(Math.max(-5000, Math.min(5000, offset))) : 0 });
+      savePreferences({ lyricsOffsetMs: Number.isFinite(offset) ? boundLyricsOffset(offset) : 0 });
     }, eventOptions);
     ui.resetLyricsOffset.addEventListener("click", () => savePreferences({ lyricsOffsetMs: 0 }), eventOptions);
+    function adjustTrackTiming(delta) {
+      const uri = lyricsTrack?.uri;
+      if (!TRACK_URI.test(uri ?? "")) return;
+      const offsets = { ...prefs.lyricsTrackOffsets };
+      delete offsets[uri];
+      if (delta) offsets[uri] = boundLyricsOffset(lyricsOffset() + delta);
+      savePreferences({ lyricsTrackOffsets: offsets });
+    }
+    ui.lyricsEarlier.addEventListener("click", () => adjustTrackTiming(-100), eventOptions);
+    ui.lyricsLater.addEventListener("click", () => adjustTrackTiming(100), eventOptions);
+    ui.resetTrackTiming.addEventListener("click", () => adjustTrackTiming(0), eventOptions);
     ui.chooseImage.addEventListener("click", () => ui.file.click(), eventOptions);
     ui.useCover.addEventListener("click", () => {
       imageRequest += 1;

@@ -1,4 +1,4 @@
-import { createLyricsService, trackKey } from "./index.mjs";
+import { createLyricsService, hasTiming, trackKey } from "./index.mjs";
 
 function lastStarted(lines, time) {
   let low = 0;
@@ -39,8 +39,8 @@ function lyricRow(line) {
   return { row, words };
 }
 
-export function createLyricsView(panel, signal, motionDisabled, text) {
-  const service = createLyricsService();
+export function createLyricsView(panel, signal, motionDisabled, text, fetchSpotify) {
+  const service = createLyricsService({ fetchSpotify });
   const statusMessages = {
     missing: text.lyricsMissing,
     mismatch: text.lyricsMismatch,
@@ -77,8 +77,11 @@ export function createLyricsView(panel, signal, motionDisabled, text) {
     manualScrollUntil = 0;
     clearTimeout(retryTimer);
 
-    ui.meta.hidden = !next;
-    ui.source.href = next?.source.url ?? "https://lrclib.net/";
+    ui.meta.hidden = !next || next.kind === "none";
+    if (next?.source) {
+      ui.source.href = next.source.url;
+      ui.source.textContent = next.source.name;
+    }
     ui.kind.textContent = kindLabels[next?.kind] ?? "";
     ui.kind.hidden = !ui.kind.textContent;
     ui.status.textContent = status ?? (next?.kind === "instrumental" ? text.lyricsInstrumental : statusMessages[next?.reason] ?? "");
@@ -94,11 +97,12 @@ export function createLyricsView(panel, signal, motionDisabled, text) {
     }
 
     ui.scroll.hidden = !next?.lines.length;
-    ui.scroll.dataset.timed = String(next?.kind === "word" || next?.kind === "line");
+    ui.scroll.dataset.timed = String(hasTiming(next));
+    ui.timing.hidden = !hasTiming(next);
     rows = (next?.lines ?? []).map(lyricRow);
     ui.scroll.replaceChildren(...rows.map(({ row }) => row));
     ui.scroll.scrollTop = 0;
-    paintTime();
+    paintTime(true);
   }
 
   function paintWords(line, fragments, playbackTime) {
@@ -108,8 +112,8 @@ export function createLyricsView(panel, signal, motionDisabled, text) {
     }
   }
 
-  function paintTime() {
-    if (result?.kind !== "word" && result?.kind !== "line") return;
+  function paintTime(jumped = false) {
+    if (!hasTiming(result)) return;
     const lines = result.lines;
     const nextActive = activeAt(lines, lastStarted(lines, time), time);
     for (const index of active) {
@@ -129,7 +133,7 @@ export function createLyricsView(panel, signal, motionDisabled, text) {
     if (!Number.isFinite(firstActive) || firstActive === lastCentered || performance.now() < manualScrollUntil) return;
     const row = rows[firstActive].row;
     const top = row.offsetTop - (ui.scroll.clientHeight - row.offsetHeight) / 2;
-    ui.scroll.scrollTo({ top, behavior: reducedMotion.matches || motionDisabled() ? "instant" : "smooth" });
+    ui.scroll.scrollTo({ top, behavior: jumped || reducedMotion.matches || motionDisabled() ? "instant" : "smooth" });
     lastCentered = firstActive;
   }
 
@@ -157,6 +161,7 @@ export function createLyricsView(panel, signal, motionDisabled, text) {
   }
 
   return {
+    isTimed: () => hasTiming(result),
     setTrack(nextTrack, nextDuration) {
       if (track === nextTrack && duration === nextDuration) return;
       track = nextTrack;
@@ -173,8 +178,10 @@ export function createLyricsView(panel, signal, motionDisabled, text) {
       else lookup();
     },
     updateTime(positionMs, offsetMs) {
-      time = positionMs - offsetMs;
-      paintTime();
+      const next = positionMs - offsetMs;
+      const jumped = Math.abs(next - time) >= 750;
+      time = next;
+      paintTime(jumped);
     },
     clear() {
       request?.abort();

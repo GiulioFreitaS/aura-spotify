@@ -32,9 +32,9 @@
 ### Modo imersivo
 
 - **Vinil com a capa inteira**, fundo configurável, relógio opcional e controles de reprodução, volume, posição na faixa, aleatório, repetição e curtidas.
-- **Fila rolável** com as faixas adicionadas manualmente acima das próximas faixas do álbum ou da playlist. A fila acompanha o Spotify durante a pausa.
+- **Fila interativa** com as faixas adicionadas manualmente acima das próximas do álbum ou da playlist. Selecione uma faixa para pular até ela.
 - **Letras no painel lateral ou abaixo do vinil**, com indicação de sincronização por palavra, por linha ou texto simples, conforme a faixa. [LRCLIB](https://lrclib.net/docs)
-- **Ajustes persistentes** de cor, fundo, atalho, escurecimento, tamanho do disco e profundidade. **Reduzir movimento** também vale para a janela normal.
+- **Ajustes persistentes** para transparência dos painéis, cor, fundo, atalho, escurecimento, tamanho do disco e profundidade. **Reduzir movimento** também vale para a janela normal.
 
 ## Instalação
 
@@ -168,14 +168,15 @@ Para reaplicar o AURA instalado manualmente, execute `spicetify apply` depois de
 | Voltar ao Spotify | **Esc** ou **Sair**. Nos ajustes, o primeiro **Esc** volta ao modo imersivo. |
 | Alternar o layout em painéis | Ícone de disco na navegação, **AURA · Layout em painéis** no perfil ou **Ajustes → Layout em painéis** no modo imersivo. |
 | Mudar o fundo | **Ajustes** no modo imersivo. É possível escolher uma imagem ou voltar a usar a capa do álbum. |
-| Mostrar letras | **Letras** no menu lateral. Use **Ajustes → Letras** para mudar a posição ou corrigir a sincronia. |
+| Deixar o vidro mais transparente | **Ajustes → Cena e cor → Transparência dos painéis**. O controle vale para a janela normal e o modo imersivo. |
+| Mostrar letras | **Letras** no menu lateral. Use **−** e **+** no painel da letra para acertar o tempo da faixa atual em passos de 0,1 s. Clique no valor para voltar ao atraso padrão. |
 | Reduzir as animações | **Ajustes → Reduzir movimento**. O AURA também respeita a preferência de movimento reduzido do sistema. |
 
 O AURA lê o idioma do Spotify ao abrir. A interface está disponível em português, inglês e turco. Para outros idiomas do Spotify, o AURA usa inglês.
 
 Em janelas estreitas ou baixas, o AURA mantém o papel de parede e o visual dos painéis no layout compacto do Spotify. Maximize a janela para ver os painéis em perspectiva e a navegação flutuante.
 
-O AURA consulta o LRCLIB ao exibir letras, usando título, artista, álbum e duração. A posição da música controla o destaque quando o resultado tem marcações de tempo. O atraso manual aceita até cinco segundos em cada direção. [Formato Lyricsfile](https://github.com/tranxuanthang/lyricsfile/blob/main/SPECIFICATION.md)
+O AURA prioriza a letra sincronizada do Spotify para a faixa em reprodução. Se precisar recorrer ao LRCLIB, consulta título, artista, álbum e duração para encontrar a versão certa. A posição da música controla o destaque quando há marcações de tempo. O atraso manual aceita até cinco segundos em cada direção. [API do LRCLIB](https://lrclib.net/docs)
 
 ## Atualizar
 
@@ -222,4 +223,4 @@ Para testar no Spotify, troque de faixa e confira o vinil, a fila e as letras. E
 
 ## Créditos
 
-AURA é uma personalização independente que usa [Spicetify](https://spicetify.app/) no Spotify desktop. As letras vêm do [LRCLIB](https://lrclib.net/). O módulo de letras inclui [js-yaml e sua licença](Extensions/aura-lyrics/LICENSE-js-yaml.txt).
+AURA é uma personalização independente para o Spotify desktop. As letras vêm do Spotify ou do LRCLIB. O módulo de letras inclui js-yaml. [Spicetify](https://spicetify.app/) · [LRCLIB](https://lrclib.net/) · [Licença do js-yaml](Extensions/aura-lyrics/LICENSE-js-yaml.txt)

@@ -32,9 +32,9 @@
 ### Immersive mode
 
 - **A spinning record with album artwork**, a customizable background, an optional clock, and controls for playback, volume, seeking, shuffle, repeat, and liked tracks.
-- **A scrollable queue** that puts manually queued tracks above the upcoming album or playlist tracks. It stays in sync while playback is paused.
+- **An interactive queue** that puts manually queued tracks above the upcoming album or playlist tracks. Select a track to jump to it.
 - **Lyrics in the side panel or below the record**, with word-by-word timing, line timing, or plain text depending on the track. [LRCLIB](https://lrclib.net/docs)
-- **Saved settings** for color, wallpaper, keyboard shortcut, dimming, record size, and 3D depth. Reduce motion also applies to the desktop layout.
+- **Saved settings** for panel transparency, color, wallpaper, keyboard shortcut, dimming, record size, and 3D depth. Reduce motion also applies to the desktop layout.
 
 ## Installation
 
@@ -168,14 +168,15 @@ To reapply a manual installation, run `spicetify apply` after blocking updates a
 | Return to Spotify | Press **Esc** or select **Sair**. From settings, the first **Esc** returns to immersive mode. |
 | Toggle the floating panels | Use the disc icon in the navigation bar, **AURA · Floating panels** in the profile menu, or **Settings → Floating panels** in immersive mode. |
 | Change the background | Open **Settings** in immersive mode to choose an image or switch back to album artwork. |
-| Show lyrics | Select **Lyrics** in the side menu. Use **Settings → Lyrics** to change the placement or adjust the timing. |
+| Make the glass more transparent | Go to **Settings → Scene and color → Panel transparency**. The slider applies to the desktop layout and immersive mode. |
+| Show lyrics | Select **Lyrics** in the side menu. Use **−** and **+** in the lyrics panel to adjust the current track in 0.1-second steps. Select the value to restore the default delay. |
 | Reduce animations | Open **Settings → Reduce motion**. AURA also respects your system's reduced-motion preference. |
 
 AURA reads Spotify's language when it opens. The interface is available in English, Portuguese, and Turkish, with English used for other Spotify languages.
 
 In narrow or short windows, AURA keeps the wallpaper and panel styling using Spotify's compact layout. Maximize the window to get the angled panels and floating navigation.
 
-While showing lyrics, AURA queries LRCLIB with the track title, artist, album, and duration. Playback position drives the highlighting when timing data is available. You can shift the lyrics up to five seconds in either direction. [Lyricsfile format](https://github.com/tranxuanthang/lyricsfile/blob/main/SPECIFICATION.md)
+AURA prioritizes synchronized Spotify lyrics for the track playing. When it falls back to LRCLIB, it uses the track title, artist, album, and duration to find the right version. Playback position drives the highlighting when timing data is available. You can shift the lyrics up to five seconds in either direction. [LRCLIB API](https://lrclib.net/docs)
 
 ## Updating
 
@@ -222,4 +223,4 @@ In Spotify, change tracks and check the record, queue, and lyrics. Pick a local 
 
 ## Credits
 
-AURA is an independent customization for Spotify desktop built with [Spicetify](https://spicetify.app/). Lyrics come from [LRCLIB](https://lrclib.net/). The lyrics module includes [js-yaml and its license](Extensions/aura-lyrics/LICENSE-js-yaml.txt).
+AURA is an independent customization for Spotify desktop. Lyrics come from Spotify or LRCLIB. The lyrics module includes js-yaml. [Spicetify](https://spicetify.app/) · [LRCLIB](https://lrclib.net/) · [js-yaml license](Extensions/aura-lyrics/LICENSE-js-yaml.txt)
