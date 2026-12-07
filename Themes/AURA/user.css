@@ -892,6 +892,7 @@
 
 html[data-aura-native] {
   --aura-normal-glass: rgb(31 27 36 / 90%);
+  --aura-normal-glass-detail: rgb(19 15 25 / calc(62% - 45% * var(--aura-glass-amount, 0)));
   --aura-native-highlight: color-mix(in srgb, var(--aura-native-accent, #dba581) 64%, #f9ecdf);
   --aura-normal-edge: color-mix(in srgb, var(--aura-native-highlight) 39%, transparent);
   --aura-normal-wash: color-mix(in srgb, var(--aura-native-highlight) 24%, transparent);
@@ -935,7 +936,7 @@ html[data-aura-native] .aura-native-background::after {
   inset: 0;
   background:
     linear-gradient(180deg, rgb(18 13 22 / 53%), rgb(18 13 22 / 19%) 35%, rgb(18 13 22 / 54%)),
-    rgb(14 10 20 / calc(34% * var(--aura-glass-amount, 0)));
+    rgb(14 10 20 / calc(14% * var(--aura-glass-amount, 0)));
   content: "";
 }
 
@@ -1026,9 +1027,53 @@ html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="right"]
   transform: perspective(1800px) rotateY(-7deg);
 }
 
-html[data-aura-native] .Root__right-sidebar-peek { background: transparent; border-radius: inherit; }
 html[data-aura-native] [data-aura-panel="main"] { border-radius: 25px; }
-html[data-aura-native] [data-aura-panel="main"] :is(.main-view-container, .main-view-container__scroll-node-child) { background-color: transparent; }
+
+/* The Spotify page paints its own layers inside the AURA panel. */
+html[data-aura-native] [data-aura-panel="main"] :is(
+  .main-view-container, .main-view-container__scroll-node, .main-view-container__scroll-node-child,
+  [data-testid="playlist-page"], [data-testid="album-page"], .playlist-playlist-playlistContent,
+  .main-entityHeader-backgroundColor, .main-entityHeader-overlay,
+  .playlist-playlist-actionBarBackground-background, .main-actionBarBackground-background,
+  .main-home-homeHeader, .main-topBar-overlay
+) {
+  background: transparent !important;
+}
+
+html[data-aura-native] [data-aura-panel="main"] :is(
+  .main-entityHeader-backgroundColor, .main-topBar-mixingBackground, .main-home-filterChipsSection,
+  .search-searchCategory-contentArea
+)::before,
+html[data-aura-native] [data-aura-panel="main"] :is(
+  .main-entityHeader-backgroundColor, .main-topBar-mixingBackground, .main-home-filterChipsSection,
+  .search-searchCategory-contentArea
+)::after {
+  background: transparent;
+}
+
+html[data-aura-native] [data-aura-panel="main"] :is(
+  .main-topBar-background, .main-home-filterChipsSection, .main-trackList-trackListHeader
+) {
+  background: var(--aura-normal-glass-detail) !important;
+}
+
+html[data-aura-native] [data-aura-panel="right"] :is(
+  .Root__right-sidebar-peek, .Root__right-sidebar-overlay, #Desktop_PanelContainer_Id, [data-npv-root]
+),
+html[data-aura-native] [data-aura-panel="right"] #Desktop_PanelContainer_Id::before {
+  background: transparent !important;
+  border-radius: inherit;
+}
+
+html[data-aura-native] [data-aura-panel="right"] :is(
+  [data-npv-root], .main-nowPlayingView-section
+) {
+  --section-background-base: var(--aura-normal-glass-detail) !important;
+}
+
+html[data-aura-native] [data-aura-panel="right"] :is(.main-nowPlayingView-section, #lyrics-npv-section) {
+  background-color: var(--aura-normal-glass-detail) !important;
+}
 
 html[data-aura-native] [data-aura-panel="dock"] {
   border-radius: 25px;
@@ -1043,6 +1088,14 @@ html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="dock"] 
   align-self: end;
   margin: 0;
   padding: 9px clamp(10px, 1.4vw, 24px);
+}
+
+html[data-aura-native] [data-aura-panel="dock"] .main-connectBar-connectBar {
+  background-color: var(--aura-normal-glass-detail);
+}
+
+html[data-aura-native] [data-aura-panel="dock"] .main-connectBar-connected {
+  color: var(--aura-native-highlight);
 }
 
 html[data-aura-native-compact] :is([data-aura-panel="left"], [data-aura-panel="main"], [data-aura-panel="right"], [data-aura-panel="dock"]) {

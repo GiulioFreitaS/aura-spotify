@@ -952,8 +952,10 @@
       dialog.style.setProperty("--aura-tilt", visual.depth * .2 + "deg");
       dialog.style.setProperty("--aura-disc-scale", visual.discSize / 100);
       dialog.style.setProperty("--aura-lyrics-scale", visual.lyricsSize / 100);
-      dialog.style.setProperty("--aura-glass-amount", visual.panelTransparency / 100);
-      dialog.toggleAttribute("data-aura-clear-glass", visual.panelTransparency > 0);
+      const clearGlass = visual.panelTransparency > 0;
+      document.documentElement.style.setProperty("--aura-glass-amount", visual.panelTransparency / 100);
+      document.documentElement.toggleAttribute("data-aura-clear-glass", clearGlass);
+      dialog.toggleAttribute("data-aura-clear-glass", clearGlass);
       dialog.toggleAttribute("data-no-effects", visual.depth === 0);
     }
 
@@ -1344,6 +1346,8 @@
     window.addEventListener("pagehide", () => {
       closeView();
       lifetime.abort();
+      document.documentElement.style.removeProperty("--aura-glass-amount");
+      document.documentElement.removeAttribute("data-aura-clear-glass");
       clearTimeout(fallbackTimer);
       playbarButton?.deregister();
       profileItem?.deregister();
