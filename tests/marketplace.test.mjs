@@ -23,7 +23,7 @@ test("o manifesto aponta para o tema, a paleta, a prévia e o bundle público", 
   assert.doesNotMatch(bundle, /(?:bridge-config\.mjs|\/layout\/v1|Desktop ao vivo)/);
 });
 
-async function exerciseBundle(t, locale, labels) {
+async function prepareBundle(t, locale) {
   const browser = await chromium.launch({ executablePath: process.env.AURA_TEST_CHROMIUM });
   t.after(() => browser.close());
   const page = await browser.newPage({
@@ -98,6 +98,11 @@ async function exerciseBundle(t, locale, labels) {
 
   await page.locator("#aura-immersive").waitFor({ state: "attached" });
   await page.locator(".aura-native-background").waitFor({ state: "attached" });
+  return { page, errors };
+}
+
+async function exerciseBundle(t, locale, labels) {
+  const { page, errors } = await prepareBundle(t, locale);
   assert.equal(await page.locator("html[data-aura-native]").count(), 0);
   await page.locator("#main").evaluate((main, expandLibrary) => {
     main.innerHTML = '<div class="Root__top-container"><header class="Root__globalNav"></header>' +
@@ -157,6 +162,115 @@ async function exerciseBundle(t, locale, labels) {
   await page.locator("html[data-aura-native]:not([data-aura-native-compact])").waitFor();
   assert.deepEqual(errors, []);
 }
+
+const desktopGrid = `
+  .desktop-shell {
+    --above-everything-grid-area-z-index: 7;
+    display: grid;
+    grid-template: "global-nav global-nav global-nav" 64px
+      "left-sidebar main-view right-sidebar" minmax(0, 1fr)
+      "now-playing-bar now-playing-bar now-playing-bar" 84px / 195px 1fr 195px;
+    height: 800px;
+    background: black;
+  }
+  #global-nav-bar { grid-area: global-nav; position: relative; display: flex; align-items: center; }
+  #Desktop_LeftSidebar_Id { grid-area: left-sidebar; }
+  #main-view { grid-area: main-view; position: relative; z-index: 5; }
+  .desktop-details { grid-area: right-sidebar; }
+  .desktop-dock { grid-area: now-playing-bar; }
+`;
+
+test("o layout desktop encontra e estiliza os painéis sem as classes do Spicetify", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB");
+  await page.addStyleTag({ content: desktopGrid });
+  await page.locator("#main").evaluate((main) => {
+    main.innerHTML = `<div class="desktop-shell">
+      <header id="global-nav-bar"></header>
+      <aside id="Desktop_LeftSidebar_Id"></aside>
+      <article id="main-view">Home</article>
+      <footer class="desktop-dock"></footer>
+    </div>`;
+  });
+  await page.locator(".aura-native-background img:not([hidden])").waitFor({ timeout: 4_000 });
+  assert.equal(await page.locator(".desktop-shell").evaluate((panel) => getComputedStyle(panel).backgroundColor), "rgba(0, 0, 0, 0)");
+  assert.equal(await page.locator("#global-nav-bar").evaluate((panel) => getComputedStyle(panel).borderRadius), "999px");
+  assert.notEqual(await page.locator("#Desktop_LeftSidebar_Id").evaluate((panel) => getComputedStyle(panel).transform), "none");
+  assert.equal(await page.locator("#main-view").evaluate((panel) => getComputedStyle(panel).borderRadius), "25px");
+  assert.equal(await page.locator(".desktop-dock").evaluate((panel) => getComputedStyle(panel).borderRadius), "25px");
+
+  await page.locator(".desktop-shell").evaluate((shell) => {
+    shell.insertAdjacentHTML("beforeend", '<aside class="desktop-details">Now playing</aside>');
+  });
+  const details = page.locator(".desktop-details");
+  await page.waitForFunction(() => getComputedStyle(document.querySelector(".desktop-details")).borderRadius === "22px");
+  assert.notEqual(await details.evaluate((panel) => getComputedStyle(panel).transform), "none");
+
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const floatingPanels = page.locator('[data-aura="nativeLayout"]');
+  await floatingPanels.uncheck();
+  await page.locator("html[data-aura-native]").waitFor({ state: "detached" });
+  assert.equal(await page.locator("#main-view").evaluate((panel) => getComputedStyle(panel).borderRadius), "0px");
+  await floatingPanels.check();
+  await page.locator("html[data-aura-native]").waitFor();
+  assert.equal(await page.locator("#main-view").evaluate((panel) => getComputedStyle(panel).borderRadius), "25px");
+  assert.deepEqual(errors, []);
+});
+
+test("a busca nativa recebe cliques sobre o painel central", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB");
+  await page.addStyleTag({ content: desktopGrid + `
+    .search-field { position: relative; z-index: 0; width: 300px; margin-inline: auto; }
+    .search-field input { width: 100%; height: 38px; }
+    #search-dropdown { position: absolute; z-index: 7; width: 100%; padding: 16px; background: #333; }
+    #search-dropdown button { display: block; width: 100%; height: 48px; }
+  ` });
+  await page.locator("#main").evaluate((main) => {
+    main.innerHTML = `<div class="desktop-shell Root__top-container">
+      <header id="global-nav-bar" class="Root__globalNav">
+        <div class="main-globalNav-searchSection">
+          <div class="main-globalNav-searchContainer">
+            <div class="search-field">
+              <input type="search" role="combobox" data-top-bar-search aria-label="Search Spotify"
+                aria-controls="search-dropdown" aria-expanded="false">
+              <div id="search-dropdown" role="listbox" hidden>
+                <button role="option">Wildflower</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <article id="main-view" class="Root__main-view">Home</article>
+    </div>`;
+    const input = main.querySelector("input");
+    const suggestions = main.querySelector("#search-dropdown");
+    input.addEventListener("input", () => {
+      suggestions.hidden = !input.value;
+      input.setAttribute("aria-expanded", String(!suggestions.hidden));
+    });
+    suggestions.addEventListener("click", (event) => {
+      input.value = event.target.textContent;
+      input.setAttribute("aria-expanded", "false");
+      suggestions.hidden = true;
+    });
+  });
+  await page.locator("html[data-aura-native]").waitFor();
+  const input = page.getByRole("combobox", { name: "Search Spotify" });
+  await input.fill("wild");
+  const result = page.getByRole("option", { name: "Wildflower" });
+  const row = await result.boundingBox();
+  const center = await page.locator("#main-view").boundingBox();
+  assert.ok(row.y + row.height / 2 > center.y);
+  assert.equal(await result.evaluate((item) => {
+    const { x, y, width, height } = item.getBoundingClientRect();
+    return item.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  }), true);
+  await result.click();
+  assert.equal(await input.inputValue(), "Wildflower");
+  assert.equal(await input.getAttribute("aria-expanded"), "false");
+  await result.waitFor({ state: "hidden" });
+  assert.deepEqual(errors, []);
+});
 
 test("os painéis, o modo imersivo e os ajustes usam o português da sessão do Spotify", { timeout: 40_000 }, (t) => {
   return exerciseBundle(t, "pt-BR", {

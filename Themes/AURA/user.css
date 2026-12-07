@@ -903,14 +903,14 @@ html[data-aura-native] .aura-native-background::after {
 
 html[data-aura-native] #main { position: relative; background: transparent; }
 
-html[data-aura-native] .Root__top-container { background: transparent; }
+html[data-aura-native] [data-aura-panel="root"] { background: transparent; }
 
-html[data-aura-native]:not([data-aura-native-compact]) .Root__top-container {
+html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="root"] {
   --panel-gap: var(--aura-normal-gap);
   padding: 0 clamp(18px, 2.2vw, 46px) var(--aura-normal-gap);
 }
 
-html[data-aura-native] .Root__globalNav {
+html[data-aura-native] [data-aura-panel="top"] {
   box-sizing: border-box;
   border: 1px solid var(--aura-normal-edge);
   border-radius: 999px;
@@ -920,7 +920,13 @@ html[data-aura-native] .Root__globalNav {
   box-shadow: inset 0 1px var(--aura-normal-reflection), 0 11px 25px rgb(9 5 12 / 29%);
 }
 
-html[data-aura-native]:not([data-aura-native-compact]) .Root__globalNav {
+/* The search field can form its own stacking context inside the navigation bar. */
+html[data-aura-native] [data-aura-panel="top"]:has(input:is([data-top-bar-search], [aria-controls="search-dropdown"]):is(:focus, [aria-expanded="true"])) {
+  z-index: var(--above-everything-grid-area-z-index, 7);
+  overflow: visible;
+}
+
+html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="top"] {
   width: min(64rem, calc(100% - 256px));
   height: 54px;
   align-self: start;
@@ -930,12 +936,13 @@ html[data-aura-native]:not([data-aura-native-compact]) .Root__globalNav {
   padding: 0 clamp(10px, 1.25vw, 20px);
 }
 
-html[data-aura-native]:not([data-aura-native-compact]) .Root__globalNav .main-globalNav-historyButtonsContainer {
+html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="top"] .main-globalNav-historyButtonsContainer {
   flex: 0 0 auto;
   gap: 4px;
 }
 
-html[data-aura-native]:not([data-aura-native-compact]) .Root__globalNav .main-globalNav-searchSection {
+html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="top"] .main-globalNav-searchSection,
+html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="top"] > :has(input[data-top-bar-search]) {
   position: static;
   flex: 1;
   min-width: 0;
@@ -943,19 +950,20 @@ html[data-aura-native]:not([data-aura-native-compact]) .Root__globalNav .main-gl
   justify-content: center;
 }
 
-html[data-aura-native]:not([data-aura-native-compact]) .Root__globalNav .main-globalNav-searchContainer {
+html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="top"] .main-globalNav-searchContainer,
+html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="top"] > :has(input[data-top-bar-search]) > :only-child {
   width: 100%;
   min-width: 0;
   margin-inline-start: 4px;
 }
 
-html[data-aura-native]:not([data-aura-native-compact]) .Root__globalNav .main-globalNav-contentRight {
+html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="top"] .main-globalNav-contentRight {
   flex: 0 0 auto;
   gap: clamp(5px, .75vw, 12px);
   margin-inline-end: 0;
 }
 
-html[data-aura-native] :is(.Root__nav-bar, .Root__main-view, .Root__right-sidebar, .Root__now-playing-bar) {
+html[data-aura-native] :is([data-aura-panel="left"], [data-aura-panel="main"], [data-aura-panel="right"], [data-aura-panel="dock"]) {
   border: 1px solid var(--aura-normal-edge);
   border-radius: 22px;
   background:
@@ -965,33 +973,33 @@ html[data-aura-native] :is(.Root__nav-bar, .Root__main-view, .Root__right-sideba
     0 16px 38px rgb(8 5 13 / 34%);
 }
 
-html[data-aura-native]:not([data-aura-native-compact]) :is(.Root__nav-bar, .Root__right-sidebar) {
+html[data-aura-native]:not([data-aura-native-compact]) :is([data-aura-panel="left"], [data-aura-panel="right"]) {
   margin-block: var(--aura-normal-side-y) 7px;
   backface-visibility: hidden;
   background-clip: padding-box;
 }
 
-html[data-aura-native]:not([data-aura-native-compact]) .Root__nav-bar {
+html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="left"] {
   width: clamp(clamp(188px, 13.6vw, 247px), calc(var(--left-sidebar-width, 227) * 1px), 285px);
   transform: perspective(1800px) rotateY(7deg);
 }
 
-html[data-aura-native]:not([data-aura-native-compact]) .Root__right-sidebar {
+html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="right"] {
   transform: perspective(1800px) rotateY(-7deg);
 }
 
 html[data-aura-native] .Root__right-sidebar-peek { background: transparent; border-radius: inherit; }
-html[data-aura-native] .Root__main-view { border-radius: 25px; }
-html[data-aura-native] .Root__main-view :is(.main-view-container, .main-view-container__scroll-node-child) { background-color: transparent; }
+html[data-aura-native] [data-aura-panel="main"] { border-radius: 25px; }
+html[data-aura-native] [data-aura-panel="main"] :is(.main-view-container, .main-view-container__scroll-node-child) { background-color: transparent; }
 
-html[data-aura-native] .Root__now-playing-bar {
+html[data-aura-native] [data-aura-panel="dock"] {
   border-radius: 25px;
   background:
     radial-gradient(ellipse at 78% 0%, var(--aura-normal-wash), transparent 65%),
     linear-gradient(132deg, #312b37, #211c27 68%);
 }
 
-html[data-aura-native]:not([data-aura-native-compact]) .Root__now-playing-bar {
+html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="dock"] {
   width: min(100%, 67rem);
   justify-self: center;
   align-self: end;
@@ -999,7 +1007,7 @@ html[data-aura-native]:not([data-aura-native-compact]) .Root__now-playing-bar {
   padding: 9px clamp(10px, 1.4vw, 24px);
 }
 
-html[data-aura-native-compact] :is(.Root__nav-bar, .Root__main-view, .Root__right-sidebar, .Root__now-playing-bar) {
+html[data-aura-native-compact] :is([data-aura-panel="left"], [data-aura-panel="main"], [data-aura-panel="right"], [data-aura-panel="dock"]) {
   border-radius: 14px;
 }
 
@@ -1007,9 +1015,9 @@ html[data-aura-native] .main-yourLibraryX-library,
 html[data-aura-native] .main-yourLibraryX-entryPoints,
 html[data-aura-native] .main-yourLibraryX-libraryContainer { border-radius: inherit; background: transparent; }
 
-html[data-aura-native] .Root__nav-bar [data-aura-library-filter] { order: -1; }
+html[data-aura-native] [data-aura-panel="left"] [data-aura-library-filter] { order: -1; }
 
-html[data-aura-native] .Root__nav-bar .main-yourLibraryX-listItem {
+html[data-aura-native] [data-aura-panel="left"] .main-yourLibraryX-listItem {
   border-radius: 10px;
 }
 
@@ -1018,20 +1026,20 @@ html[data-aura-native] .Root__nav-bar .main-yourLibraryX-listItem {
   html[data-aura-native-motion] { --aura-normal-ease: cubic-bezier(.22, .65, .32, 1); }
   html[data-aura-native][data-aura-native-motion] { transition: --aura-native-accent 780ms var(--aura-normal-ease); }
 
-  html[data-aura-native-motion] :is(.Root__globalNav, .Root__now-playing-bar, .Root__right-sidebar) button,
+  html[data-aura-native-motion] :is([data-aura-panel="top"], [data-aura-panel="dock"], [data-aura-panel="right"]) button,
   html[data-aura-native-motion] .main-globalNav-navLink,
   html[data-aura-native-motion] .main-playButton-PlayButton button {
     transition: translate 170ms var(--aura-normal-ease), scale 170ms var(--aura-normal-ease),
       background-color 170ms ease, color 170ms ease;
   }
 
-  html[data-aura-native-motion] :is(.Root__globalNav, .Root__now-playing-bar, .Root__right-sidebar) button:not(:disabled):is(:hover, :focus-visible),
+  html[data-aura-native-motion] :is([data-aura-panel="top"], [data-aura-panel="dock"], [data-aura-panel="right"]) button:not(:disabled):is(:hover, :focus-visible),
   html[data-aura-native-motion] .main-globalNav-navLink:is(:hover, :focus-visible),
   html[data-aura-native-motion] .main-playButton-PlayButton button:is(:hover, :focus-visible) {
     translate: 0 -2px;
   }
 
-  html[data-aura-native-motion] :is(.Root__globalNav, .Root__now-playing-bar, .Root__right-sidebar, .main-playButton-PlayButton) button:active {
+  html[data-aura-native-motion] :is([data-aura-panel="top"], [data-aura-panel="dock"], [data-aura-panel="right"], .main-playButton-PlayButton) button:active {
     translate: 0;
     scale: .94;
   }
@@ -1052,6 +1060,6 @@ html[data-aura-native] .Root__nav-bar .main-yourLibraryX-listItem {
 }
 
 @media (max-width: 74rem) {
-  html[data-aura-native]:not([data-aura-native-compact]) .Root__nav-bar { width: 182px; transform: perspective(1800px) rotateY(5deg); }
-  html[data-aura-native]:not([data-aura-native-compact]) .Root__right-sidebar { transform: perspective(1800px) rotateY(-5deg); }
+  html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="left"] { width: 182px; transform: perspective(1800px) rotateY(5deg); }
+  html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="right"] { transform: perspective(1800px) rotateY(-5deg); }
 }
