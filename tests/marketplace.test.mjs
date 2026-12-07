@@ -216,10 +216,17 @@ test("o layout desktop encontra e estiliza os painéis sem as classes do Spiceti
   assert.equal(await page.locator("#main-view").evaluate((panel) => getComputedStyle(panel).borderRadius), "25px");
   const transparency = page.getByRole("slider", { name: "Panel transparency" });
   assert.equal(await transparency.inputValue(), "0");
+  await transparency.evaluate((slider) => {
+    slider.value = "100";
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const mainView = page.locator("#main-view");
+  const surface = (panel) => getComputedStyle(panel).backgroundColor;
+  assert.match(await mainView.evaluate(surface), /, 0\.17\)$/);
+  assert.equal(await page.evaluate(() => JSON.parse(Spicetify.LocalStorage.get("aura:preferences")).panelTransparency), 0);
+  await transparency.press("Home");
   await transparency.press("End");
   await page.locator("html[data-aura-native][data-aura-clear-glass]").waitFor();
-  const surface = (panel) => getComputedStyle(panel).backgroundColor;
-  const mainView = page.locator("#main-view");
   const scene = page.locator("#aura-scene");
   assert.match(await mainView.evaluate(surface), /, 0\.17\)$/);
   assert.match(await scene.evaluate(surface), /, 0\.17\)$/);
@@ -227,6 +234,71 @@ test("o layout desktop encontra e estiliza os painéis sem as classes do Spiceti
   await transparency.press("Home");
   await page.locator("html[data-aura-clear-glass]").waitFor({ state: "detached" });
   assert.match(await mainView.evaluate(surface), /, 0\.9\)$/);
+  assert.deepEqual(errors, []);
+});
+
+test("as páginas nativas deixam o vidro aparecer atrás das capas e das faixas", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", { panelTransparency: 100 });
+  await page.addStyleTag({ content: desktopGrid + `
+    .main-entityHeader-backgroundColor::after, #Desktop_PanelContainer_Id::before {
+      content: ""; background-color: black;
+    }
+    .main-nowPlayingView-section { background-color: var(--section-background-base); }
+  ` });
+  await page.locator("#main").evaluate((main, cover) => {
+    main.innerHTML = `<div class="desktop-shell">
+      <header id="global-nav-bar"></header>
+      <article id="main-view">
+        <div class="main-home-homeHeader" style="background-color: teal"></div>
+        <section data-testid="playlist-page" style="background: navy">
+          <div class="main-entityHeader-backgroundColor" style="background: linear-gradient(blue, navy)"></div>
+          <img src="${cover}" width="64" height="64" alt="Playlist cover">
+          <h1>Liked Songs</h1>
+          <div class="playlist-playlist-playlistContent" style="background: black">
+            <div class="playlist-playlist-actionBarBackground-background" style="background: linear-gradient(blue, black)"></div>
+            <div class="main-trackList-trackListHeader" style="background: black">Title</div>
+            <button>Play</button>
+          </div>
+        </section>
+      </article>
+      <aside class="desktop-details">
+        <aside id="Desktop_PanelContainer_Id" style="background: black">
+          <div data-npv-root style="background: black">
+            <div id="lyrics-npv-section" class="main-nowPlayingView-section" style="--section-background-base: navy">Lyrics preview</div>
+          </div>
+        </aside>
+      </aside>
+      <footer class="desktop-dock"></footer>
+    </div>`;
+  }, albumArt);
+  await page.locator("html[data-aura-native]").waitFor();
+  for (const selector of [
+    ".main-home-homeHeader", "[data-testid='playlist-page']", ".main-entityHeader-backgroundColor",
+    ".playlist-playlist-playlistContent", ".playlist-playlist-actionBarBackground-background",
+    "#Desktop_PanelContainer_Id", "[data-npv-root]",
+  ]) {
+    const surface = await page.locator(selector).evaluate((node) => {
+      const { backgroundColor, backgroundImage } = getComputedStyle(node);
+      return [backgroundColor, backgroundImage];
+    });
+    assert.deepEqual(surface, ["rgba(0, 0, 0, 0)", "none"], selector);
+  }
+  assert.equal(await page.locator(".main-entityHeader-backgroundColor").evaluate((node) =>
+    getComputedStyle(node, "::after").backgroundColor), "rgba(0, 0, 0, 0)");
+  assert.equal(await page.locator("#Desktop_PanelContainer_Id").evaluate((node) =>
+    getComputedStyle(node, "::before").backgroundColor), "rgba(0, 0, 0, 0)");
+  assert.match(await page.locator("#lyrics-npv-section").evaluate((node) => getComputedStyle(node).backgroundColor), /, 0\.17\)$/);
+  await page.getByRole("heading", { name: "Liked Songs" }).waitFor();
+  await page.getByRole("img", { name: "Playlist cover" }).evaluate((img) => img.decode());
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+
+  await page.locator('[data-testid="playlist-page"]').evaluate((node) => { node.dataset.testid = "album-page"; });
+  assert.equal(await page.locator('[data-testid="album-page"]').evaluate((node) => getComputedStyle(node).backgroundColor), "rgba(0, 0, 0, 0)");
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.locator('[data-aura="nativeLayout"]').uncheck();
+  await page.locator("html[data-aura-native]").waitFor({ state: "detached" });
+  assert.equal(await page.locator('[data-testid="album-page"]').evaluate((node) => getComputedStyle(node).backgroundColor), "rgb(0, 0, 128)");
   assert.deepEqual(errors, []);
 });
 

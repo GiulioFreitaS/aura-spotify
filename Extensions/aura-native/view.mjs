@@ -230,9 +230,6 @@ export function createNativeLayout({
     ROOT.toggleAttribute("data-aura-native", active);
     ROOT.toggleAttribute("data-aura-native-compact", compact);
     ROOT.toggleAttribute("data-aura-native-local", active && Boolean(config.background));
-    ROOT.toggleAttribute("data-aura-clear-glass", active && config.panelTransparency > 0);
-    if (active) ROOT.style.setProperty("--aura-glass-amount", config.panelTransparency / 100);
-    else ROOT.style.removeProperty("--aura-glass-amount");
     ROOT.toggleAttribute("data-aura-native-motion", Boolean(supported && !config.reduceMotion));
     if (config.reduceMotion || immersive?.open) {
       albumTransition.cancel();
@@ -315,8 +312,7 @@ export function createNativeLayout({
     veil.remove();
     for (const panel of Object.values(panels)) panel?.removeAttribute(PANEL_ATTRIBUTE);
     ROOT.style.removeProperty("--aura-native-accent");
-    ROOT.style.removeProperty("--aura-glass-amount");
-    for (const key of ["data-aura-native", "data-aura-native-compact", "data-aura-native-local", "data-aura-native-motion", "data-aura-clear-glass"]) {
+    for (const key of ["data-aura-native", "data-aura-native-compact", "data-aura-native-local", "data-aura-native-motion"]) {
       ROOT.removeAttribute(key);
     }
   }, { once: true });
