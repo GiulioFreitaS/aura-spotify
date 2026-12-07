@@ -23,7 +23,7 @@ test("o manifesto aponta para o tema, a paleta, a prévia e o bundle público", 
   assert.doesNotMatch(bundle, /(?:bridge-config\.mjs|\/layout\/v1|Desktop ao vivo)/);
 });
 
-async function prepareBundle(t, locale, savedSettings = {}) {
+async function prepareBundle(t, locale, savedSettings = {}, marketplaceCss) {
   const browser = await chromium.launch({ executablePath: process.env.AURA_TEST_CHROMIUM });
   t.after(() => browser.close());
   const page = await browser.newPage({
@@ -51,7 +51,8 @@ async function prepareBundle(t, locale, savedSettings = {}) {
   }));
 
   await page.setContent('<main id="main"></main>');
-  await page.addStyleTag({ content: stylesheet });
+  const style = await page.addStyleTag({ content: marketplaceCss ?? stylesheet });
+  if (marketplaceCss) await style.evaluate((node) => node.classList.add("marketplaceUserCSS"));
   await page.evaluate(({ artwork, locale, savedSettings }) => {
     const track = {
       uri: "spotify:track:auratest",
@@ -238,7 +239,9 @@ test("o layout desktop encontra e estiliza os painéis sem as classes do Spiceti
 });
 
 test("as páginas nativas deixam o vidro aparecer atrás das capas e das faixas", { timeout: 20_000 }, async (t) => {
-  const { page, errors } = await prepareBundle(t, "en-GB", { panelTransparency: 100 });
+  const cachedTheme = "#aura-immersive { --aura-theme: 1; }";
+  const { page, errors } = await prepareBundle(t, "en-GB", { panelTransparency: 100 }, cachedTheme);
+  assert.equal(await page.locator("style.marketplaceUserCSS").textContent(), stylesheet);
   await page.addStyleTag({ content: desktopGrid + `
     .main-entityHeader-backgroundColor::after, #Desktop_PanelContainer_Id::before {
       content: ""; background-color: black;
