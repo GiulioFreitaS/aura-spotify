@@ -6,12 +6,20 @@ const WIDE_MIN_WIDTH = 1050;
 const WIDE_MIN_HEIGHT = 540;
 const PANELS = {
   root: ".Root__top-container",
-  top: ".Root__globalNav",
+  top: "#global-nav-bar, .Root__globalNav",
   left: "#Desktop_LeftSidebar_Id, .Root__nav-bar",
-  main: ".Root__main-view",
+  main: "#main-view, .Root__main-view",
   right: ".Root__right-sidebar",
   dock: ".Root__now-playing-bar",
 };
+const GRID_PANELS = new Map([
+  ["global-nav", "top"],
+  ["left-sidebar", "left"],
+  ["main-view", "main"],
+  ["right-sidebar", "right"],
+  ["now-playing-bar", "dock"],
+]);
+const PANEL_ATTRIBUTE = "data-aura-panel";
 const LIBRARY = ".main-yourLibraryX-library";
 const LIBRARY_LIST = ".main-yourLibraryX-libraryRootlist";
 const OVERLAYS = [
@@ -27,7 +35,7 @@ const PLAY_CONTROL = [
   "[data-testid='play-button']", "[data-testid='control-button-playpause']", "[data-testid^='control-button-skip-']",
 ].join(",");
 const PRIMARY_FILTER = /^(playlists|álbuns|albums|çalma listeleri|albümler)$/i;
-const LAYOUT_NODES = [...Object.values(PANELS), LIBRARY, OVERLAYS, POPOVERS].join(",");
+const LAYOUT_NODES = [...Object.values(PANELS), `[${PANEL_ATTRIBUTE}]`, LIBRARY, OVERLAYS, POPOVERS].join(",");
 
 function visible(element) {
   if (!element?.isConnected || !element.getClientRects().length) return false;
@@ -36,14 +44,37 @@ function visible(element) {
 }
 
 function findPanels() {
-  return Object.fromEntries(Object.entries(PANELS).map(([key, selector]) =>
-    [key, document.querySelector(selector)],
+  const app = document.getElementById("main");
+  if (!app) return {};
+
+  const panels = Object.fromEntries(Object.entries(PANELS).map(([key, selector]) =>
+    [key, app.querySelector(selector)],
   ));
+  // Spotify's named grid areas remain available when Spicetify leaves class names unmapped.
+  if (!panels.root) {
+    const anchor = panels.main ?? panels.top ?? panels.left;
+    for (let parent = anchor?.parentElement; parent && app.contains(parent); parent = parent.parentElement) {
+      const areas = getComputedStyle(parent).gridTemplateAreas;
+      if (areas.includes("main-view") && areas.includes("now-playing-bar")) {
+        panels.root = parent;
+        break;
+      }
+    }
+  }
+  if (panels.root && Object.values(panels).some((panel) => !panel)) {
+    const known = new Set(Object.values(panels));
+    for (const child of panels.root.children) {
+      if (known.has(child)) continue;
+      const key = GRID_PANELS.get(getComputedStyle(child).gridRowStart);
+      if (key) panels[key] ??= child;
+    }
+  }
+  return panels;
 }
 
-function changesLayout(records) {
+function changesLayout(records, shell) {
   return records.some((record) => {
-    if (record.type === "attributes") return true;
+    if (record.type === "attributes" || record.target === shell) return true;
     if (record.target instanceof Element && record.target.closest(LIBRARY_LIST + ",#aura-immersive,.aura-motion-layer")) return false;
     return [...record.addedNodes, ...record.removedNodes].some((node) =>
       node instanceof Element && (node.matches(LAYOUT_NODES) || node.querySelector(LAYOUT_NODES)),
@@ -184,7 +215,10 @@ export function createNativeLayout({
     layoutTimer = undefined;
     if (document.hidden) return;
     const next = findPanels();
-    if (Object.keys(PANELS).some((key) => next[key] !== panels[key])) {
+    const changed = Object.keys(PANELS).filter((key) => next[key] !== panels[key]);
+    if (changed.length) {
+      for (const key of changed) panels[key]?.removeAttribute(PANEL_ATTRIBUTE);
+      for (const key of changed) next[key]?.setAttribute(PANEL_ATTRIBUTE, key);
       sizes.disconnect();
       for (const panel of Object.values(next).filter(Boolean)) sizes.observe(panel);
       panels = next;
@@ -239,7 +273,7 @@ export function createNativeLayout({
   const sizes = new ResizeObserver(schedule);
   const shownMenus = new WeakSet();
   const layoutChanges = new MutationObserver((records) => {
-    if (!changesLayout(records)) return;
+    if (!changesLayout(records, panels.root)) return;
     schedule();
     if (!motion.active()) return;
     let remaining = 4;
@@ -276,6 +310,7 @@ export function createNativeLayout({
     button?.deregister?.();
     menu?.deregister?.();
     veil.remove();
+    for (const panel of Object.values(panels)) panel?.removeAttribute(PANEL_ATTRIBUTE);
     ROOT.style.removeProperty("--aura-native-accent");
     for (const key of ["data-aura-native", "data-aura-native-compact", "data-aura-native-local", "data-aura-native-motion"]) {
       ROOT.removeAttribute(key);
