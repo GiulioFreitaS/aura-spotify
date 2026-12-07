@@ -1,7 +1,7 @@
 import { JSON_SCHEMA, load } from "./js-yaml.mjs";
 
 const SOURCE = { name: "LRCLIB", url: "https://lrclib.net/" };
-const ENDPOINT = new URL("/api/get", SOURCE.url);
+const SPOTIFY_ENDPOINT = "https://spclient.wg.spotify.com/color-lyrics/v2/track/";
 const CLIENT = "AURA/0.2.0 (Spicetify extension; https://spicetify.app/)";
 const RESPONSE_LIMIT = 768 * 1024;
 const TEXT_LIMIT = 384 * 1024;
@@ -11,6 +11,10 @@ const TIMING_TOLERANCE_MS = 2000;
 const REQUEST_GAP = 350;
 const RETRY_DELAY_MS = 15000;
 const ONE_MINUTE = 60_000;
+
+function titleWithoutCredits(title) {
+  return title.replace(/\s*[(\[]\s*(?:feat(?:uring)?|ft)\.?\s+[^\])]+[\])]\s*$/i, "");
+}
 
 /**
  * @typedef {{ uri: string, title: string, artist: string, primaryArtist: string, album: string, durationMs: number }} Track
@@ -35,8 +39,7 @@ function normalized(value) {
 }
 
 function normalizedTitle(value) {
-  if (typeof value !== "string") return "";
-  return normalized(value.replace(/\s*[(\[]\s*(?:feat(?:uring)?|ft)\.?\s+[^\])]+[\])]\s*$/i, ""));
+  return typeof value === "string" ? normalized(titleWithoutCredits(value)) : "";
 }
 
 export function trackKey(track) {
@@ -171,6 +174,46 @@ export function classifyLyrics(track, record) {
   return plain.length ? { kind: "plain", lines: plain, source } : noLyrics("missing", source);
 }
 
+function spotifyLyrics(track, id, lyrics) {
+  if (!Array.isArray(lyrics?.lines)) return null;
+  const textLines = lyrics.lines.slice(0, MAX_LINES).flatMap((line) =>
+    typeof line?.words === "string" && line.words.length <= TEXT_LIMIT ? [{ text: line.words, line }] : [],
+  );
+  if (!textLines.some(({ text }) => text.trim())) return null;
+  const source = { name: "Spotify", url: "https://open.spotify.com/track/" + id };
+  if (lyrics.syncType === "LINE_SYNCED" || lyrics.syncType === "SYLLABLE_SYNCED") {
+    const limit = track.durationMs + TIMING_TOLERANCE_MS;
+    const lines = textLines.flatMap(({ text, line }) => {
+      const startMs = Number(line.startTimeMs ?? NaN);
+      if (!validTime(startMs, limit)) return [];
+      const endMs = Number(line.endTimeMs);
+      return [{ text, startMs, endMs: endMs > startMs && validTime(endMs, limit) ? endMs : undefined }];
+    }).sort((a, b) => a.startMs - b.startMs);
+    if (lines.some(({ text }) => text.trim()) && (lines.length === 1 || lines.at(-1).startMs > 0)) {
+      return { kind: "line", lines, source };
+    }
+  }
+  return { kind: "plain", lines: textLines.map(({ text }) => ({ text })), source };
+}
+
+function bestSearchMatch(track, records) {
+  if (!Array.isArray(records)) return null;
+  const album = normalized(track.album);
+  const isSameAlbum = (record) => album && normalized(record.albumName) === album ? 1 : 0;
+  const durationDifference = (record) => Math.abs(record.duration * 1000 - track.durationMs);
+  const candidates = records.filter((record) => matchesTrack(track, record))
+    .sort((a, b) => isSameAlbum(b) - isSameAlbum(a) || durationDifference(a) - durationDifference(b));
+  for (const record of candidates) {
+    const result = classifyLyrics(track, record);
+    if (result.kind !== "none") return result;
+  }
+  return null;
+}
+
+export function hasTiming(result) {
+  return result?.kind === "line" || result?.kind === "word";
+}
+
 export function createLyricsCache(capacity = 40, now = Date.now) {
   const entries = new Map();
   return {
@@ -227,6 +270,7 @@ export function retryAfterMs(header, now) {
 
 export function createLyricsService({
   fetchLyrics = (...args) => globalThis.fetch(...args),
+  fetchSpotify,
   now = Date.now,
   random = Math.random,
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -245,50 +289,82 @@ export function createLyricsService({
     return noLyrics("unavailable", SOURCE, blockedUntil);
   }
 
-  async function request(track) {
+  async function requestSpotify(track, signal) {
+    const id = /^spotify:track:([a-z\d]{22})$/i.exec(track.uri)?.[1];
+    if (!fetchSpotify || !id || signal?.aborted) return null;
+    const deadline = AbortSignal.timeout(2500);
+    const stop = signal ? AbortSignal.any([signal, deadline]) : deadline;
+    const canceled = new Promise((resolve) => stop.addEventListener("abort", () => resolve(null), { once: true }));
+    try {
+      const url = SPOTIFY_ENDPOINT + id + "?format=json&vocalRemoval=false&market=from_token";
+      const response = await Promise.race([fetchSpotify(url), canceled]);
+      return spotifyLyrics(track, id, response?.lyrics);
+    } catch {
+      return null;
+    }
+  }
+
+  async function request(url, signal) {
+    if (blockedUntil > now()) return { error: noLyrics("unavailable", SOURCE, blockedUntil) };
+    const gap = nextRequestAt - now();
+    if (gap > 0) await wait(gap);
+    if (signal?.aborted) return null;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-    const url = new URL(ENDPOINT);
-    url.searchParams.set("track_name", track.title);
-    url.searchParams.set("artist_name", track.primaryArtist);
-    if (track.album) url.searchParams.set("album_name", track.album);
-    url.searchParams.set("duration", String(Math.round(track.durationMs / 1000)));
     try {
       const response = await fetchLyrics(url, {
-        signal: controller.signal,
+        signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
         credentials: "omit",
         referrerPolicy: "no-referrer",
         redirect: "error",
         headers: { "Lrclib-Client": CLIENT },
       });
-      if (response.status === 404) return noLyrics("missing");
-      if (!response.ok) return unavailable(response.headers.get("retry-after"));
-      return classifyLyrics(track, await readResponse(response));
+      if (response.status === 404) return { data: null };
+      if (!response.ok) return { error: unavailable(response.headers.get("retry-after")) };
+      return { data: await readResponse(response) };
     } catch {
-      return unavailable();
+      return signal?.aborted ? null : { error: unavailable() };
     } finally {
       clearTimeout(timer);
       nextRequestAt = now() + REQUEST_GAP;
     }
   }
 
-  /** One scheduled lookup per track key. A closed or replaced view cancels queued work. */
+  async function requestLrclib(track, signal) {
+    const exactUrl = new URL("/api/get", SOURCE.url);
+    exactUrl.searchParams.set("track_name", track.title);
+    exactUrl.searchParams.set("artist_name", track.primaryArtist);
+    if (track.album) exactUrl.searchParams.set("album_name", track.album);
+    exactUrl.searchParams.set("duration", String(Math.round(track.durationMs / 1000)));
+    const exact = await request(exactUrl, signal);
+    if (!exact || exact.error) return exact?.error ?? null;
+    const result = exact.data ? classifyLyrics(track, exact.data) : noLyrics("missing");
+    if (result.kind !== "none") return result;
+
+    const searchUrl = new URL("/api/search", SOURCE.url);
+    searchUrl.searchParams.set("track_name", titleWithoutCredits(track.title));
+    searchUrl.searchParams.set("artist_name", track.primaryArtist);
+    const search = await request(searchUrl, signal);
+    return search ? search.error ?? bestSearchMatch(track, search.data) ?? result : null;
+  }
+
+  /** One scheduled lookup per track key. A closed or replaced view cancels that lookup. */
   function lookup(track, signal) {
     const key = trackKey(track);
     if (!key) return Promise.resolve(noLyrics("unsupported"));
     const cached = cache.get(key);
     if (cached) return Promise.resolve(cached);
     const inFlight = pending.get(key);
-    if (inFlight && (inFlight.started || !inFlight.signal?.aborted)) return inFlight.promise;
-    const job = { signal, started: false };
+    if (inFlight && !inFlight.signal?.aborted) return inFlight.promise;
+    const job = { signal };
     job.promise = queue.then(async () => {
       if (signal?.aborted) return null;
-      if (blockedUntil > now()) return noLyrics("unavailable", SOURCE, blockedUntil);
-      const gap = nextRequestAt - now();
-      if (gap > 0) await wait(gap);
-      if (signal?.aborted) return null;
-      job.started = true;
-      const result = await request(track);
+      let result = await requestSpotify(track, signal);
+      if (!signal?.aborted && !hasTiming(result)) {
+        const fallback = await requestLrclib(track, signal);
+        if (!result || hasTiming(fallback)) result = fallback;
+      }
+      if (!result || signal?.aborted) return null;
       const ttl = result.retryAt ? Math.max(0, result.retryAt - now())
         : result.kind === "none" ? 5 * ONE_MINUTE : 30 * ONE_MINUTE;
       cache.set(key, result, ttl);

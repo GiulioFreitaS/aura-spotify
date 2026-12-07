@@ -67,13 +67,18 @@
   filter: blur(3px) saturate(.9);
 }
 
+#aura-immersive[data-local-background][data-aura-clear-glass] .aura-background img {
+  filter: blur(calc(3px * (1 - var(--aura-glass-amount)))) saturate(.92);
+}
+
 #aura-immersive .aura-background::after {
   position: absolute;
   inset: 0;
   background:
     linear-gradient(rgb(13 10 16 / var(--aura-dim)), rgb(13 10 16 / var(--aura-dim))),
     radial-gradient(ellipse at 47% 42%, transparent 21%, rgb(17 13 19 / 46%) 100%),
-    linear-gradient(180deg, rgb(17 13 21 / 46%), transparent 28%, transparent 60%, rgb(13 10 17 / 77%));
+    linear-gradient(180deg, rgb(17 13 21 / 46%), transparent 28%, transparent 60%, rgb(13 10 17 / 77%)),
+    rgb(14 10 20 / calc(29% * var(--aura-glass-amount, 0)));
   content: "";
 }
 
@@ -464,24 +469,34 @@
   list-style: none;
 }
 
-#aura-immersive .aura-queue-tracks li {
+#aura-immersive button.aura-queue-track {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: .6rem;
-  min-inline-size: 0;
+  inline-size: 100%;
   min-block-size: 3rem;
   padding: .3rem;
   border: 1px solid transparent;
   border-radius: .85rem;
+  background: transparent;
+  text-align: start;
 }
 
-#aura-immersive .aura-queue-tracks li:first-child {
+#aura-immersive .aura-queue-tracks li:first-child .aura-queue-track {
   min-block-size: 4.3rem;
   padding: .45rem;
   border-color: rgb(255 245 234 / 12%);
   background: linear-gradient(125deg, color-mix(in srgb, var(--aura-accent-color) 22%, transparent), rgb(255 245 234 / 3%));
 }
+
+#aura-immersive button.aura-queue-track:disabled { opacity: 1; }
+#aura-immersive .aura-queue-play { color: var(--aura-accent); opacity: .65; margin-inline-end: .3rem; }
+#aura-immersive button.aura-queue-track:not(:disabled):is(:hover, :focus-visible) {
+  border-color: var(--aura-line);
+  background-color: rgb(255 245 234 / 11%);
+}
+#aura-immersive .aura-queue-track:is(:hover, :focus-visible) .aura-queue-play { opacity: 1; }
 
 #aura-immersive .aura-queue-cover, #aura-immersive .aura-dock-cover {
   display: block;
@@ -630,6 +645,18 @@
 #aura-immersive .aura-lyrics-meta a { color: var(--aura-accent); text-decoration: underline; text-underline-offset: .18em; }
 #aura-immersive .aura-lyrics-status { margin: 1rem 0; color: var(--aura-muted); font-size: .9rem; }
 #aura-immersive button.aura-lyrics-retry { border-color: var(--aura-line); font-size: .85rem; }
+#aura-immersive .aura-lyrics-timing { display: flex; gap: .3rem; margin-block-end: .8rem; }
+#aura-immersive .aura-lyrics-timing button {
+  min-inline-size: 2.15rem;
+  min-block-size: 2rem;
+  padding: .25rem .55rem;
+  border-color: var(--aura-line);
+  background: rgb(12 8 16 / 26%);
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+#aura-immersive .aura-lyrics-timing button[data-aura="resetTrackTiming"] { min-inline-size: 3.5rem; }
+#aura-immersive .aura-lyrics-timing button[data-aura="resetTrackTiming"]:disabled { opacity: 1; }
 
 #aura-immersive .aura-lyrics-scroll {
   position: relative;
@@ -727,6 +754,15 @@
 #aura-immersive .aura-settings p { margin: .5rem 0; color: var(--aura-muted); font-size: .83rem; }
 #aura-immersive .aura-settings p:empty { margin: 0; }
 #aura-immersive .aura-settings-footer { justify-content: space-between; padding-block-start: .75rem; border-block-start: 1px solid var(--aura-line); }
+
+#aura-immersive[data-aura-clear-glass] :is(.aura-wing, .aura-scene, .aura-dock) {
+  background:
+    linear-gradient(145deg, rgb(255 246 233 / 12%), transparent 54%),
+    rgb(19 15 25 / calc(73% - 56% * var(--aura-glass-amount)));
+  box-shadow: inset 0 1px rgb(255 247 236 / 19%), 0 16px 34px rgb(7 5 10 / 27%);
+  backdrop-filter: blur(calc(23px - 16px * var(--aura-glass-amount))) saturate(1.12);
+  text-shadow: 0 1px 4px rgb(10 7 13 / 64%);
+}
 
 @media (max-width: 70rem) {
   #aura-immersive .aura-hero { grid-template-columns: minmax(0, 1fr); gap: 1.45rem; padding-block: 1.8rem; }
@@ -897,7 +933,9 @@ html[data-aura-native-local] .aura-native-background img {
 html[data-aura-native] .aura-native-background::after {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgb(18 13 22 / 53%), rgb(18 13 22 / 19%) 35%, rgb(18 13 22 / 54%));
+  background:
+    linear-gradient(180deg, rgb(18 13 22 / 53%), rgb(18 13 22 / 19%) 35%, rgb(18 13 22 / 54%)),
+    rgb(14 10 20 / calc(34% * var(--aura-glass-amount, 0)));
   content: "";
 }
 
@@ -1009,6 +1047,15 @@ html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="dock"] 
 
 html[data-aura-native-compact] :is([data-aura-panel="left"], [data-aura-panel="main"], [data-aura-panel="right"], [data-aura-panel="dock"]) {
   border-radius: 14px;
+}
+
+html[data-aura-native][data-aura-clear-glass] [data-aura-panel]:not([data-aura-panel="root"]) {
+  background:
+    linear-gradient(145deg, rgb(255 246 233 / 12%), transparent 54%),
+    rgb(19 15 25 / calc(90% - 73% * var(--aura-glass-amount)));
+  box-shadow: inset 0 1px rgb(255 247 236 / 19%), 0 14px 32px rgb(7 5 10 / 27%);
+  backdrop-filter: blur(7px) saturate(1.12);
+  text-shadow: 0 1px 4px rgb(10 7 13 / 64%);
 }
 
 html[data-aura-native] .main-yourLibraryX-library,

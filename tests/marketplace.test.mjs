@@ -23,7 +23,7 @@ test("o manifesto aponta para o tema, a paleta, a prévia e o bundle público", 
   assert.doesNotMatch(bundle, /(?:bridge-config\.mjs|\/layout\/v1|Desktop ao vivo)/);
 });
 
-async function prepareBundle(t, locale) {
+async function prepareBundle(t, locale, savedSettings = {}) {
   const browser = await chromium.launch({ executablePath: process.env.AURA_TEST_CHROMIUM });
   t.after(() => browser.close());
   const page = await browser.newPage({
@@ -52,7 +52,7 @@ async function prepareBundle(t, locale) {
 
   await page.setContent('<main id="main"></main>');
   await page.addStyleTag({ content: stylesheet });
-  await page.evaluate(({ artwork, locale }) => {
+  await page.evaluate(({ artwork, locale, savedSettings }) => {
     const track = {
       uri: "spotify:track:auratest",
       name: "Faixa de teste",
@@ -60,7 +60,7 @@ async function prepareBundle(t, locale) {
       metadata: { album_title: "Álbum de teste", image_url: artwork },
     };
     const preferences = new Map([["aura:preferences", JSON.stringify({
-      version: 4, nativeLayout: true, nativeCutouts: true, reduceMotion: true,
+      version: 4, nativeLayout: true, nativeCutouts: true, reduceMotion: true, ...savedSettings,
     })]]);
     document.documentElement.lang = "en";
     globalThis.Spicetify = {
@@ -93,7 +93,7 @@ async function prepareBundle(t, locale) {
         set: (key, value) => preferences.set(key, value),
       },
     };
-  }, { artwork: albumArt, locale });
+  }, { artwork: albumArt, locale, savedSettings });
   await page.addScriptTag({ content: bundle });
 
   await page.locator("#aura-immersive").waitFor({ state: "attached" });
@@ -214,11 +214,24 @@ test("o layout desktop encontra e estiliza os painéis sem as classes do Spiceti
   await floatingPanels.check();
   await page.locator("html[data-aura-native]").waitFor();
   assert.equal(await page.locator("#main-view").evaluate((panel) => getComputedStyle(panel).borderRadius), "25px");
+  const transparency = page.getByRole("slider", { name: "Panel transparency" });
+  assert.equal(await transparency.inputValue(), "0");
+  await transparency.press("End");
+  await page.locator("html[data-aura-native][data-aura-clear-glass]").waitFor();
+  const surface = (panel) => getComputedStyle(panel).backgroundColor;
+  const mainView = page.locator("#main-view");
+  const scene = page.locator("#aura-scene");
+  assert.match(await mainView.evaluate(surface), /, 0\.17\)$/);
+  assert.match(await scene.evaluate(surface), /, 0\.17\)$/);
+  assert.equal(await page.evaluate(() => JSON.parse(Spicetify.LocalStorage.get("aura:preferences")).panelTransparency), 100);
+  await transparency.press("Home");
+  await page.locator("html[data-aura-clear-glass]").waitFor({ state: "detached" });
+  assert.match(await mainView.evaluate(surface), /, 0\.9\)$/);
   assert.deepEqual(errors, []);
 });
 
 test("a busca nativa recebe cliques sobre o painel central", { timeout: 20_000 }, async (t) => {
-  const { page, errors } = await prepareBundle(t, "en-GB");
+  const { page, errors } = await prepareBundle(t, "en-GB", { panelTransparency: 100 });
   await page.addStyleTag({ content: desktopGrid + `
     .search-field { position: relative; z-index: 0; width: 300px; margin-inline: auto; }
     .search-field input { width: 100%; height: 38px; }
@@ -254,7 +267,7 @@ test("a busca nativa recebe cliques sobre o painel central", { timeout: 20_000 }
       suggestions.hidden = true;
     });
   });
-  await page.locator("html[data-aura-native]").waitFor();
+  await page.locator("html[data-aura-native][data-aura-clear-glass]").waitFor();
   const input = page.getByRole("combobox", { name: "Search Spotify" });
   await input.fill("wild");
   const result = page.getByRole("option", { name: "Wildflower" });
@@ -269,6 +282,66 @@ test("a busca nativa recebe cliques sobre o painel central", { timeout: 20_000 }
   assert.equal(await input.inputValue(), "Wildflower");
   assert.equal(await input.getAttribute("aria-expanded"), "false");
   await result.waitFor({ state: "hidden" });
+  assert.deepEqual(errors, []);
+});
+
+test("a fila imersiva toca a ocorrência escolhida e mantém a sequência do Spotify", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB");
+  await page.evaluate(() => {
+    const player = Spicetify.Player;
+    const uri = "spotify:track:queued";
+    const queue = {
+      queued: [
+        { ...player.data.item, uri, uid: "queue-1", name: "Primeira cópia" },
+        { ...player.data.item, uri, uid: "queue-2", name: "Segunda cópia" },
+      ],
+      nextUp: [{ ...player.data.item, uri: "spotify:track:upnext", name: "Depois da fila" }],
+    };
+    player.origin = {
+      getQueue: () => queue,
+      skipToNext(selected) {
+        globalThis.queueSelection = selected;
+        const next = queue.queued.findIndex((item) => item.uri === selected.uri && item.uid === selected.uid);
+        player.data.item = queue.queued[next];
+        queue.queued.splice(0, next + 1);
+      },
+    };
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.getByRole("button", { name: /Segunda cópia/ }).press("Enter");
+  assert.deepEqual(await page.evaluate(() => globalThis.queueSelection), { uri: "spotify:track:queued", uid: "queue-2" });
+  assert.equal(await page.locator('[data-aura="title"]').textContent(), "Segunda cópia");
+  await page.getByRole("button", { name: /Depois da fila/ }).waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test("a letra imersiva segue a posição do Spotify e guarda o ajuste por faixa", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB");
+  const uri = "spotify:track:0123456789ABCDEFGHIJKL";
+  await page.evaluate((uri) => {
+    const player = Spicetify.Player;
+    Object.assign(player.data, { item: { ...player.data.item, uri }, isPaused: true, positionAsOfTimestamp: 1950 });
+    Spicetify.CosmosAsync = { get: async () => ({ lyrics: { syncType: "LINE_SYNCED", lines: [
+      { words: "Primeira linha", startTimeMs: "2000" },
+      { words: "Segunda linha", startTimeMs: "4000" },
+    ] } }) };
+  }, uri);
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="lyricsButton"]').click();
+  await page.getByRole("link", { name: "Spotify", exact: true }).waitFor();
+  const highlighted = page.locator('.aura-lyric-line[aria-current="true"]');
+  assert.equal(await highlighted.count(), 0);
+
+  await page.getByRole("button", { name: "Show lyrics 0.1 s earlier" }).click();
+  assert.equal(await highlighted.textContent(), "Primeira linha");
+  const savedTiming = () => page.evaluate((uri) => JSON.parse(Spicetify.LocalStorage.get("aura:preferences")).lyricsTrackOffsets[uri], uri);
+  assert.equal(await savedTiming(), -100);
+  await page.getByRole("button", { name: "Restore the default delay" }).click();
+  assert.equal(await savedTiming(), undefined);
+  assert.equal(await highlighted.count(), 0);
+
+  await page.evaluate(() => { Spicetify.Player.data.positionAsOfTimestamp = 4100; });
+  await highlighted.filter({ hasText: "Segunda linha" }).waitFor();
   assert.deepEqual(errors, []);
 });
 

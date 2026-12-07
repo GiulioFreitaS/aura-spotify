@@ -167,6 +167,53 @@ test("consulta uma vez por assinatura e envia só os campos da música", async (
   assert.equal(requests[0].url.origin, "https://lrclib.net");
 });
 
+test("prefere a letra sincronizada da faixa exata do Spotify", async () => {
+  const uri = "spotify:track:0123456789ABCDEFGHIJKL";
+  const requests = [];
+  const service = createLyricsService({
+    fetchSpotify: async (url) => {
+      requests.push(url);
+      return { lyrics: { syncType: "LINE_SYNCED", lines: [
+        { words: "Linha inicial", startTimeMs: "1200", endTimeMs: "0" },
+        { words: "Outra linha", startTimeMs: "2500", endTimeMs: "3400" },
+      ] } };
+    },
+    fetchLyrics: () => assert.fail("A faixa já tem letra sincronizada no Spotify"),
+  });
+  const result = await service.lookup({ ...track, uri });
+  assert.equal(result.kind, "line");
+  assert.deepEqual(result.lines, [
+    { text: "Linha inicial", startMs: 1200, endMs: undefined },
+    { text: "Outra linha", startMs: 2500, endMs: 3400 },
+  ]);
+  assert.equal(result.source.name, "Spotify");
+  assert.deepEqual(requests.map((url) => new URL(url).pathname), ["/color-lyrics/v2/track/0123456789ABCDEFGHIJKL"]);
+});
+
+test("busca outra correspondência no LRCLIB e rejeita versões com título ou duração diferentes", async () => {
+  const requests = [];
+  const { primaryArtist, album } = track;
+  const title = "Jardim das Marés";
+  const service = createLyricsService({
+    wait: async () => {},
+    fetchSpotify: async () => { throw new Error("Spotify indisponível"); },
+    fetchLyrics: async (url) => {
+      requests.push(url);
+      if (url.pathname === "/api/get") return json({}, 404);
+      return json([
+        { ...record, trackName: title + " - Live", albumName: album, id: 70, syncedLyrics: "[00:01]Ao vivo" },
+        { ...record, trackName: title, albumName: album, id: 71, duration: 160, syncedLyrics: "[00:01]Versão curta" },
+        { ...record, trackName: title, albumName: "Coletânea", id: 72, syncedLyrics: "[00:06]Outra edição" },
+        { ...record, trackName: title, albumName: album, id: 73, syncedLyrics: "[00:04]Versão certa" },
+      ]);
+    },
+  });
+  const result = await service.lookup({ ...track, uri: "spotify:track:0123456789ABCDEFGHIJKL", title: title + " (feat. Alguém)" });
+  assert.equal(result.source.url, "https://lrclib.net/tracks/73");
+  assert.deepEqual(result.lines, [{ startMs: 4000, text: "Versão certa" }]);
+  assert.deepEqual(Object.fromEntries(requests[1].searchParams), { track_name: title, artist_name: primaryArtist });
+});
+
 test("espera entre consultas, ignora faixas canceladas e guarda resposta ausente", async () => {
   let now = 1000;
   const waits = [];
@@ -186,8 +233,8 @@ test("espera entre consultas, ignora faixas canceladas e guarda resposta ausente
   assert.equal(await canceled, null);
   assert.equal((await revisit).reason, "missing");
   assert.equal((await service.lookup(track)).reason, "missing");
-  assert.equal(calls, 2);
-  assert.deepEqual(waits, [350]);
+  assert.equal(calls, 4);
+  assert.deepEqual(waits, [350, 350, 350]);
 });
 
 test("honra Retry-After e espaça uma nova tentativa explícita", async () => {

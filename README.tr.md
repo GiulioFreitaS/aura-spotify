@@ -32,9 +32,9 @@
 ### Sürükleyici mod
 
 - **Albüm kapaklı dönen plak**, özelleştirilebilir arka plan, isteğe bağlı saat ve oynatma, ses, parçada konum, karışık çalma, tekrar ve beğenme kontrolleri.
-- Elle sıraya eklenen parçaları albüm veya çalma listesindeki sonraki parçaların üstünde gösteren **kaydırılabilir çalma sırası**. Oynatma duraklatılmışken de eşzamanlı kalır.
+- Elle sıraya eklenen parçaları albüm veya çalma listesindeki sonraki parçaların üstünde gösteren **etkileşimli çalma sırası**. Bir parçaya geçmek için onu seç.
 - **Yan panelde veya plağın altında şarkı sözleri**; parçaya göre kelime kelime eşzamanlı, satır satır eşzamanlı veya düz metin. [LRCLIB](https://lrclib.net/docs)
-- Renk, duvar kâğıdı, klavye kısayolu, karartma, plak boyutu ve 3B derinlik için **kaydedilen ayarlar**. **Hareketi azalt** seçeneği masaüstü düzeni için de geçerlidir.
+- Panel saydamlığı, renk, duvar kâğıdı, klavye kısayolu, karartma, plak boyutu ve 3B derinlik için **kaydedilen ayarlar**. **Hareketi azalt** seçeneği masaüstü düzeni için de geçerlidir.
 
 ## Kurulum
 
@@ -170,14 +170,15 @@ Elle yapılan bir kurulumu yeniden uygulamak için güncellemeleri engelleyip Sp
 | Spotify'a dönme | **Esc** tuşuna bas veya **Çık** seçeneğini kullan. Ayarlar açıkken ilk **Esc** sürükleyici moda döndürür. |
 | Yüzen panelleri açıp kapatma | Gezinme çubuğundaki AURA simgesini veya profil menüsündeki **AURA · Yüzen paneller** seçeneğini kullan. |
 | Arka planı değiştirme | Görsel seçmek veya albüm kapağına dönmek için sürükleyici modda **Ayarlar** bölümünü aç. |
-| Şarkı sözlerini gösterme | Yan menüden **Şarkı sözleri** seçeneğini kullan. Konumu veya zamanlamayı **Ayarlar → Şarkı sözleri** bölümünden değiştir. |
+| Panelleri daha saydam yapma | **Ayarlar → Sahne ve renk → Panel saydamlığı**. Ayar masaüstü düzeni ve sürükleyici mod için geçerlidir. |
+| Şarkı sözlerini gösterme | Yan menüden **Şarkı sözleri** seçeneğini kullan. Geçerli parçanın zamanlamasını 0,1 saniyelik adımlarla ayarlamak için **−** ve **+** düğmelerine bas. Varsayılan gecikmeye dönmek için değeri seç. |
 | Animasyonları azaltma | **Ayarlar → Hareketi azalt** seçeneğini aç. AURA, sistemindeki hareketi azaltma tercihine de uyar. |
 
 AURA açılırken Spotify'ın dilini okur. Arayüz Türkçe, İngilizce ve Portekizce olarak kullanılabilir; diğer Spotify dillerinde İngilizce gösterilir.
 
 Dar veya kısa pencerelerde AURA, Spotify'ın kompakt düzeninde duvar kâğıdını ve panel stilini korur. Perspektifli panelleri ve yüzen gezinme çubuğunu görmek için pencereyi büyüt.
 
-Şarkı sözleri gösterilirken AURA; parça adı, sanatçı, albüm ve süre bilgisiyle LRCLIB'i sorgular. Zamanlama verisi varsa vurgulama, oynatma konumuna göre ilerler. Sözleri her iki yönde beş saniyeye kadar kaydırabilirsin. [Lyricsfile biçimi](https://github.com/tranxuanthang/lyricsfile/blob/main/SPECIFICATION.md)
+AURA, çalan parçanın Spotify'daki eşzamanlı sözlerine öncelik verir. LRCLIB'e başvurduğunda doğru sürümü bulmak için parça adı, sanatçı, albüm ve süre bilgilerini kullanır. Zamanlama verisi varsa vurgulama, oynatma konumuna göre ilerler. Sözleri her iki yönde beş saniyeye kadar kaydırabilirsin. [LRCLIB API](https://lrclib.net/docs)
 
 ## Güncelleme
 
@@ -224,4 +225,4 @@ Spotify'da parça değiştirip plağı, çalma sırasını ve şarkı sözlerini
 
 ## Katkıda bulunanlar ve kaynaklar
 
-AURA, [Spicetify](https://spicetify.app/) ile geliştirilmiş, Spotify masaüstü uygulamasına yönelik bağımsız bir özelleştirmedir. Şarkı sözleri [LRCLIB](https://lrclib.net/) kaynağından gelir. Şarkı sözü modülü [js-yaml ve lisansını](Extensions/aura-lyrics/LICENSE-js-yaml.txt) içerir.
+AURA, Spotify masaüstü uygulamasına yönelik bağımsız bir özelleştirmedir. Şarkı sözleri Spotify veya LRCLIB kaynağından gelir. Şarkı sözü modülü js-yaml içerir. [Spicetify](https://spicetify.app/) · [LRCLIB](https://lrclib.net/) · [js-yaml lisansı](Extensions/aura-lyrics/LICENSE-js-yaml.txt)
