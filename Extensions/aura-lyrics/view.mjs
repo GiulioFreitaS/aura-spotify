@@ -39,7 +39,7 @@ function lyricRow(line) {
   return { row, words };
 }
 
-export function createLyricsView(panel, signal, motionDisabled, text, fetchSpotify) {
+export function createLyricsView(panel, signal, motionDisabled, text, fetchSpotify, onTimed) {
   const service = createLyricsService({ fetchSpotify });
   const statusMessages = {
     missing: text.lyricsMissing,
@@ -68,6 +68,7 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
   let lastCentered = -1;
   let manualScrollUntil = 0;
   let time = 0;
+  let nextChange = 0;
 
   function render(next, status) {
     result = next;
@@ -75,6 +76,7 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
     active = new Set();
     lastCentered = -1;
     manualScrollUntil = 0;
+    nextChange = 0;
     clearTimeout(retryTimer);
 
     ui.meta.hidden = !next || next.kind === "none";
@@ -108,6 +110,7 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
   function paintWords(line, fragments, playbackTime) {
     for (const [index, word] of line.words.entries()) {
       const started = word.startMs <= playbackTime;
+      if (!started) nextChange = Math.min(nextChange, word.startMs);
       fragments[index].toggleAttribute("data-sung", started);
     }
   }
@@ -115,7 +118,9 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
   function paintTime(jumped = false) {
     if (!hasTiming(result)) return;
     const lines = result.lines;
-    const nextActive = activeAt(lines, lastStarted(lines, time), time);
+    const latest = lastStarted(lines, time);
+    nextChange = lines[latest + 1]?.startMs ?? Infinity;
+    const nextActive = activeAt(lines, latest, time);
     for (const index of active) {
       if (!nextActive.has(index)) {
         rows[index].row.removeAttribute("aria-current");
@@ -124,6 +129,7 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
     }
     for (const index of nextActive) {
       const { row, words } = rows[index];
+      nextChange = Math.min(nextChange, lines[index].endMs ?? Infinity);
       if (!active.has(index)) row.setAttribute("aria-current", "true");
       if (words.length) paintWords(lines[index], words, time);
     }
@@ -143,7 +149,9 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
     request = controller;
     render(null, text.lyricsSearching);
     service.lookup(requestTrack, controller.signal).then((next) => {
-      if (request === controller && next) render(next);
+      if (request !== controller || !next) return;
+      render(next);
+      if (hasTiming(next)) onTimed?.();
     }, () => {
       if (request === controller) render(null, statusMessages.unavailable);
     });
@@ -161,7 +169,6 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
   }
 
   return {
-    isTimed: () => hasTiming(result),
     setTrack(nextTrack, nextDuration) {
       if (track === nextTrack && duration === nextDuration) return;
       track = nextTrack;
@@ -178,10 +185,14 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
       else lookup();
     },
     updateTime(positionMs, offsetMs) {
+      if (!hasTiming(result)) return Infinity;
       const next = positionMs - offsetMs;
       const jumped = Math.abs(next - time) >= 750;
+      const recenter = lastCentered === -1 && active.size && performance.now() >= manualScrollUntil;
+      const changed = next < time || next >= nextChange || recenter;
       time = next;
-      paintTime(jumped);
+      if (changed) paintTime(jumped);
+      return nextChange - time;
     },
     clear() {
       request?.abort();

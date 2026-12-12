@@ -5,13 +5,13 @@ const CARD = [
   "div:has(> [data-testid='shortcut-background'])",
 ].join(",");
 const CARD_ARTWORK = ".main-cardImage-image,.x-entityImage-imageContainer img,[data-testid='shortcut-image']";
-const HEADER_ARTWORK = "[data-testid='album-page'] img.main-entityHeader-image";
-const ALBUM_LINK = "a[href^='/album/'],a[href^='spotify:album:']";
+const HEADER_ARTWORK = ":is([data-testid='album-page'],[data-testid='playlist-page']) img.main-entityHeader-image";
+const ARTWORK_LINK = "a[href^='/album/'],a[href^='spotify:album:'],a[href^='/playlist/'],a[href^='spotify:playlist:']";
 const WAIT_FOR_COVER = 1250;
 
-function albumPath(value) {
-  const id = /^(?:\/album\/|spotify:album:)([a-z\d]{22})(?:$|[/?#-])/i.exec(value ?? "")?.[1];
-  return id ? "/album/" + id : null;
+function artworkPath(value) {
+  const match = /^(?:\/|spotify:)(album|playlist)[/:]([a-z\d]{22})(?:$|[/?#-])/i.exec(value ?? "");
+  return match ? "/" + match[1] + "/" + match[2] : null;
 }
 
 function artworkFrame(element, panel) {
@@ -61,14 +61,14 @@ function restoredArtwork(panel, source) {
 
 export function createAlbumTransition({ motion, panels }) {
   let cue;
-  let openAlbum;
+  let openPage;
   let cancelWait;
   let cancelMove;
 
   function captureExit() {
-    if (!openAlbum || !motion.active()) return;
-    const frame = artworkFrame(openAlbum.header, panels().main);
-    openAlbum.departure = frame && { frame, time: performance.now() };
+    if (!openPage || !motion.active()) return;
+    const frame = artworkFrame(openPage.header, panels().main);
+    openPage.departure = frame && { frame, time: performance.now() };
   }
 
   function capture(target) {
@@ -76,9 +76,9 @@ export function createAlbumTransition({ motion, panels }) {
     if (target.closest(".main-globalNav-historyButtonsContainer")) captureExit();
     const link = target.closest("a[href]");
     const card = target.closest(CARD) ?? link;
-    if (!card || (link && !albumPath(link.getAttribute("href")))) return false;
-    const linkPath = albumPath((link ?? card.querySelector(ALBUM_LINK))?.getAttribute("href"));
-    const path = linkPath ?? albumPath(card.id);
+    if (!card || (link && !artworkPath(link.getAttribute("href")))) return false;
+    const linkPath = artworkPath((link ?? card.querySelector(ARTWORK_LINK))?.getAttribute("href"));
+    const path = linkPath ?? artworkPath(card.id);
     if (card.id.startsWith("spotify:") && !path) return false;
     const button = target.closest("button");
     if (button && button !== card && !linkPath) return false;
@@ -130,13 +130,13 @@ export function createAlbumTransition({ motion, panels }) {
     cancelWait?.();
     cancelMove?.();
     cancelMove = undefined;
-    openAlbum = undefined;
+    openPage = undefined;
     cue = undefined;
   }
 
   function navigate(previous, path) {
     const opening = cue;
-    const leaving = openAlbum;
+    const leaving = openPage;
     cancel();
     if (!motion.active()) return false;
     const main = panels().main;
@@ -147,14 +147,15 @@ export function createAlbumTransition({ motion, panels }) {
       const panel = panels()[leaving.area];
       if (from && panel) return waitForArtwork(panel, from, () => restoredArtwork(panel, leaving.source));
     }
-    const album = albumPath(path);
-    if (!album || !opening || performance.now() - opening.time > 1400 || (opening.path && opening.path !== album)) return false;
+    const target = artworkPath(path);
+    if (!target || !opening || performance.now() - opening.time > 1400 || (opening.path && opening.path !== target)) return false;
+    const type = target.split("/")[1];
     return waitForArtwork(main, opening.source, () => {
-      const image = main.querySelector(HEADER_ARTWORK);
+      const image = main.querySelector(`[data-testid="${type}-page"] img.main-entityHeader-image`);
       if (image === opening.header && image?.currentSrc === opening.previousArtwork) return null;
       return artworkFrame(image, main);
     }, (destination) => {
-      openAlbum = { source: opening.source, area: opening.area, path, returnPath: previous, header: destination.element };
+      openPage = { source: opening.source, area: opening.area, path, returnPath: previous, header: destination.element };
     });
   }
 

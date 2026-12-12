@@ -150,12 +150,15 @@ export function createMotion({ host, signal, enabled }) {
     return cancel;
   }
 
-  function reveal(node, distance = 5) {
-    if (!active() || !node?.getClientRects().length) return;
-    animate(node, [
-      { opacity: .64, translate: "0 " + distance + "px" },
-      { opacity: 1, translate: "0 0" },
-    ], { duration: 210 });
+  function reveal(node, { x = 0, y = 0, delay = 0, zoom = 1, opacity = .58, duration = zoom === 1 ? 210 : 280 } = {}) {
+    if (!active() || !node?.isConnected) return;
+    const start = { opacity, translate: x + "px " + y + "px" };
+    const end = { opacity: 1, translate: "0 0" };
+    if (zoom !== 1) {
+      start.scale = zoom;
+      end.scale = 1;
+    }
+    animate(node, [start, end], { duration, delay, fill: "backwards" });
   }
 
   preference.addEventListener("change", () => { if (!active()) clear(); }, { signal });

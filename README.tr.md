@@ -6,11 +6,17 @@
 
 [Tanıtım](#tanıtım) · [Kurulum](#kurulum) · [Spotify güncellemeleri](#spotify-güncellemeleri) · [Kullanım](#kullanım) · [Geliştirme](#geliştirme)
 
+**[12 Aralık güncellemesi · Sürükleyici modda kitaplığın](CHANGELOG.md)** · Çalma sırasını görmeye devam ederken albümlerine, çalma listelerine ve beğendiğin şarkılara göz at.
+
 ## Tanıtım
 
 ### Sürükleyici mod ve çalma sırası
 
 ![Plak, çalma sırası ve yüzen kontrollerle AURA'nın sürükleyici modu](docs/media/aura-imersivo.png)
+
+### Kitaplık ve kapak görselleri
+
+![Sürükleyici modda açık bir çalma listesi, başlığın arkasında kapak görseli ve sağda çalma sırası](docs/media/aura-banner.jpg)
 
 ### Masaüstü düzeni
 
@@ -20,7 +26,7 @@
 
 ![Plağın yanındaki yan panelde şarkı sözleri](docs/media/aura-letras.png)
 
-Önizlemelerde örnek parçalar kullanılmıştır. Duvar kâğıdı ve kapaklar NASA, ESA, CSA ve STScI'nin görüntüsünden uyarlanmıştır. [Webb’in Kozmik Uçurumlar görüntüsü](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/)
+Önizlemelerde örnek parçalar ve özel bir duvar kâğıdı kullanılmıştır. Kapaklar NASA, ESA, CSA ve STScI'nin [Webb’in Kozmik Uçurumlar görüntüsünden](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/) uyarlanmıştır.
 
 ## Özellikler
 
@@ -28,11 +34,12 @@
 
 - Kitaplık, gezinme ve çalan parça için **perspektifli üç yüzen panel**, ayrıca yüzen bir gezinme çubuğu ve oynatıcı.
 - Panel kenarlarında, gezinme çubuğunda ve oynatıcıda **albüme göre ışıklandırma**. Işık, çalan parçayla birlikte değişir ve özel duvar kâğıdıyla da çalışır.
-- **Sayfalarda, menülerde, kartlarda ve kontrollerde animasyonlar.** Bir karttan parça başlattığında kapağı “Şimdi Çalıyor” paneline veya oynatıcı çubuğuna doğru ilerler. Bir albümü açtığında kapağı başlığa doğru büyür; kaynak kart görünür durumdaysa geri dönerken o karta döner.
+- **Sayfalarda, menülerde, kartlarda ve kontrollerde animasyonlar.** Bir karttan parça başlattığında kapağı “Şimdi Çalıyor” paneline veya oynatıcı çubuğuna doğru ilerler. Bir albüm veya çalma listesi açtığında kapak başlığa doğru büyür. Geri döndüğünde kaynak kart görünüyorsa kapak o karta döner.
 - **Özelleştirilebilir duvar kâğıdı.** AURA varsayılan olarak albüm kapağını kullanır. Sistem duvar kâğıdınla eşleştirmek için sürükleyici modun ayarlarından görsel dosyasını seç. Aynı arka plan, yüzen panellerin arkasındaki alanı da doldurur.
 
 ### Sürükleyici mod
 
+- **Kitaplığın** kaydettiğin albümleri ve çalma listelerini kapaklarıyla gösterir. Parçaları görmek için bir kapak seç veya doğrudan **Beğenilen Şarkılar** bölümünü aç.
 - **Albüm kapaklı dönen plak**, özelleştirilebilir arka plan, isteğe bağlı saat ve oynatma, ses, parçada konum, karışık çalma, tekrar ve beğenme kontrolleri.
 - Elle sıraya eklenen parçaları albüm veya çalma listesindeki sonraki parçaların üstünde gösteren **etkileşimli çalma sırası**. Bir parçaya geçmek için onu seç.
 - **Yan panelde veya plağın altında şarkı sözleri**; parçaya göre kelime kelime eşzamanlı, satır satır eşzamanlı veya düz metin. [LRCLIB](https://lrclib.net/docs)
@@ -169,7 +176,8 @@ Elle yapılan bir kurulumu yeniden uygulamak için güncellemeleri engelleyip Sp
 | İşlem | Nerede bulunur? |
 | --- | --- |
 | Sürükleyici modu açma | **Ctrl + Alt + A** (macOS'ta Control + Option + A) tuşlarına bas veya oynatıcı çubuğundaki plak simgesine tıkla. Profil menüsünde **AURA · Sürükleyici mod** seçeneği de görünebilir. |
-| Spotify'a dönme | **Esc** tuşuna bas veya **Çık** seçeneğini kullan. Ayarlar açıkken ilk **Esc** sürükleyici moda döndürür. |
+| Müzik seçme | **Kitaplığın** bölümünde **Albümler** veya **Çalma listeleri** filtresini seç. Çalmak için kapağa, ardından parçaya tıkla. |
+| Geri dönme | **Esc** bir adım geri götürür. **Şimdi çalıyor** plağa, **Çık** ise doğrudan Spotify'a döndürür. |
 | Yüzen panelleri açıp kapatma | Gezinme çubuğundaki AURA simgesini veya profil menüsündeki **AURA · Yüzen paneller** seçeneğini kullan. |
 | Arka planı değiştirme | Görsel seçmek veya albüm kapağına dönmek için sürükleyici modda **Ayarlar** bölümünü aç. |
 | Panelleri daha saydam yapma | **Ayarlar → Sahne ve renk → Panel saydamlığı**. Ayar masaüstü düzeni ve sürükleyici mod için geçerlidir. |

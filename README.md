@@ -6,11 +6,17 @@
 
 [Demo](#demo) · [Installation](#installation) · [Spotify updates](#spotify-updates) · [Using AURA](#using-aura) · [Development](#development)
 
+**[December 12 update · Your library in immersive mode](CHANGELOG.md)** · Browse albums, playlists, and Liked Songs while the queue stays in view.
+
 ## Demo
 
 ### Immersive player and queue
 
 ![AURA in immersive mode with a vinyl record, a playback queue, and floating controls](docs/media/aura-imersivo.png)
+
+### Library and cover banners
+
+![An open playlist in the immersive library, with its cover behind the title and the queue on the right](docs/media/aura-banner.jpg)
 
 ### Desktop layout with adjustable glass
 
@@ -20,7 +26,7 @@
 
 ![Synchronized lyrics next to the vinyl record with per-track timing controls](docs/media/aura-letras.png)
 
-These previews use demo tracks. The wallpaper and covers use an image by NASA, ESA, CSA, and STScI. [Webb’s Cosmic Cliffs](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/)
+These previews use demo tracks and a custom wallpaper. The covers use [Webb’s Cosmic Cliffs](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/) by NASA, ESA, CSA, and STScI.
 
 ## Features
 
@@ -28,11 +34,12 @@ These previews use demo tracks. The wallpaper and covers use an image by NASA, E
 
 - **Three floating panels with perspective** for your library, browsing, and the current track, plus a floating navigation bar and player.
 - **Album-based lighting** along the panel edges, navigation bar, and player. The light changes with the current track and also works with custom wallpaper.
-- **Animations across pages, menus, cards, and controls.** Start a track from a card to see its cover travel toward Now Playing or the player bar. Open an album to see its artwork expand into the header and return to the original card when that card is visible.
+- **Animations across pages, menus, cards, and controls.** Start a track from a card to see its cover travel toward Now Playing or the player bar. Open an album or playlist to see its artwork expand into the header and return to the original card when that card is visible.
 - **Customizable wallpaper.** AURA uses the album cover by default. To match your system wallpaper, select the image file in the immersive settings. The same background fills the space behind the floating panels.
 
 ### Immersive mode
 
+- **A cover grid** for saved albums and playlists. Pick a cover to see its track list and artwork banner, or open **Liked Songs** directly.
 - **A spinning record with album artwork**, a customizable background, an optional clock, and controls for playback, volume, seeking, shuffle, repeat, and liked tracks.
 - **An interactive queue** that puts manually queued tracks above the upcoming album or playlist tracks. Select a track to jump to it.
 - **Lyrics in the side panel or below the record**, with word-by-word timing, line timing, or plain text depending on the track. [LRCLIB](https://lrclib.net/docs)
@@ -167,7 +174,8 @@ To reapply a manual installation, run `spicetify apply` after blocking updates a
 | Action | Where to find it |
 | --- | --- |
 | Open immersive mode | Press **Ctrl + Alt + A** (Control + Option + A on macOS), or click the record icon in the player bar. The profile menu may also show **AURA · Immersive mode**. |
-| Return to Spotify | Press **Esc** or select **Exit**. From settings, the first **Esc** returns to immersive mode. |
+| Browse music | Open **Library** and filter by **Albums** or **Playlists**. Select a cover, then a track to play it. **Liked Songs** opens your saved tracks. |
+| Go back | **Esc** returns one level at a time. **Now playing** brings back the record. **Exit** takes you straight to Spotify. |
 | Toggle the floating panels | Use the disc icon in the navigation bar, **AURA · Floating panels** in the profile menu, or **Settings → Floating panels** in immersive mode. |
 | Change the background | Open **Settings** in immersive mode to choose an image or switch back to album artwork. |
 | Make the glass more transparent | Go to **Settings → Scene and color → Panel transparency**. The slider applies to the desktop layout and immersive mode. |

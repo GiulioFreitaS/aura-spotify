@@ -6,11 +6,17 @@
 
 [Demonstração](#demonstração) · [Instalação](#instalação) · [Atualizações do Spotify](#atualizações-do-spotify) · [Como usar](#como-usar) · [Desenvolvimento](#desenvolvimento)
 
+**[Atualização de 12 de dezembro · Sua biblioteca no modo imersivo](CHANGELOG.pt-BR.md)** · Abra álbuns, playlists e músicas curtidas sem perder a fila de vista.
+
 ## Demonstração
 
 ### Modo imersivo com fila
 
 ![Modo imersivo do AURA com disco, fila de reprodução e player flutuante](docs/media/aura-imersivo.png)
+
+### Biblioteca e banners
+
+![Playlist aberta na biblioteca imersiva, com a capa atrás do título e a fila à direita](docs/media/aura-banner.jpg)
 
 ### Janela do Spotify
 
@@ -20,7 +26,7 @@
 
 ![Letras no painel lateral ao lado do disco de vinil](docs/media/aura-letras.png)
 
-As prévias usam faixas de demonstração. O papel de parede e as capas usam uma imagem de NASA, ESA, CSA e STScI. [Penhascos Cósmicos fotografados pelo Webb](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/)
+As prévias usam faixas de demonstração e um papel de parede personalizado. As capas usam a imagem dos [Penhascos Cósmicos fotografados pelo Webb](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/), de NASA, ESA, CSA e STScI.
 
 ## Recursos
 
@@ -28,11 +34,12 @@ As prévias usam faixas de demonstração. O papel de parede e as capas usam uma
 
 - **Três painéis em perspectiva** para biblioteca, conteúdo e faixa atual, com uma ilha de navegação e um player flutuante.
 - **Iluminação por álbum** nas bordas, na ilha e no player. A cor acompanha a faixa em reprodução, inclusive com um papel de parede personalizado.
-- **Animações de navegação** em páginas, menus, cards e controles. Ao iniciar uma faixa, a miniatura viaja até o painel de reprodução. Ao abrir um álbum, a capa cresce até o cabeçalho e retorna ao card de origem se ele estiver visível.
+- **Animações de navegação** em páginas, menus, cards e controles. Ao iniciar uma faixa, a miniatura viaja até o painel de reprodução. Ao abrir um álbum ou playlist, a capa cresce até o cabeçalho e retorna ao card de origem se ele estiver visível.
 - **Papel de parede configurável.** O AURA usa a capa do álbum por padrão. Para usar o papel de parede do sistema, escolha o arquivo da imagem nos ajustes. O mesmo fundo vale para a janela em painéis.
 
 ### Modo imersivo
 
+- **Biblioteca com capas** dos álbuns e playlists salvos. Selecione uma capa para abrir as faixas e ver o banner ou vá direto para **Músicas curtidas**.
 - **Vinil com a capa inteira**, fundo configurável, relógio opcional e controles de reprodução, volume, posição na faixa, aleatório, repetição e curtidas.
 - **Fila interativa** com as faixas adicionadas manualmente acima das próximas do álbum ou da playlist. Selecione uma faixa para pular até ela.
 - **Letras no painel lateral ou abaixo do vinil**, com indicação de sincronização por palavra, por linha ou texto simples, conforme a faixa. [LRCLIB](https://lrclib.net/docs)
@@ -167,7 +174,8 @@ Para reaplicar o AURA instalado manualmente, execute `spicetify apply` depois de
 | Ação | Onde encontrar |
 | --- | --- |
 | Abrir o modo imersivo | **Ctrl + Alt + A** (Control + Option + A no macOS) ou botão com ícone de disco no player. O menu do perfil também pode oferecer **AURA · Modo imersivo**. |
-| Voltar ao Spotify | **Esc** ou **Sair**. Nos ajustes, o primeiro **Esc** volta ao modo imersivo. |
+| Escolher músicas | Abra a **Biblioteca** e filtre por **Álbuns** ou **Playlists**. Clique na capa e depois na faixa para tocar. **Músicas curtidas** abre as faixas salvas. |
+| Voltar | **Esc** volta uma etapa por vez. **Reprodução** traz o vinil de volta. **Sair** retorna direto ao Spotify. |
 | Alternar o layout em painéis | Ícone de disco na navegação, **AURA · Layout em painéis** no perfil ou **Ajustes → Layout em painéis** no modo imersivo. |
 | Mudar o fundo | **Ajustes** no modo imersivo. É possível escolher uma imagem ou voltar a usar a capa do álbum. |
 | Deixar o vidro mais transparente | **Ajustes → Cena e cor → Transparência dos painéis**. O controle vale para a janela normal e o modo imersivo. |

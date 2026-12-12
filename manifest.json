@@ -1,6 +1,6 @@
 {
   "name": "AURA",
-  "description": "Floating Spotify panels and an immersive vinyl player with a live queue and lyrics.",
+  "description": "Floating glass panels and a vinyl player with your library, liked songs, live queue and lyrics.",
   "preview": "docs/media/aura-imersivo.png",
   "readme": "README.md",
   "usercss": "Themes/AURA/user.css",
