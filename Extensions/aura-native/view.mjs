@@ -147,14 +147,17 @@ export function createNativeLayout({
     playCue = undefined;
     if (!motion.active()) return;
     const right = panels.right;
-    const dock = panels.dock?.querySelector("[data-testid='cover-art-button']") ?? panels.dock;
-    let destination = dock;
+    const cover = panels.dock?.querySelector(".main-nowPlayingWidget-coverArtContainer, [data-testid='cover-art-button'] img");
+    const info = panels.dock?.querySelector(".main-nowPlayingWidget-trackInfo, .main-trackInfo-container");
+    let destination = cover ?? panels.dock;
     if (right?.getAttribute("data-right-sidebar-hidden") !== "true" && visible(right)) {
       const rect = right.getBoundingClientRect();
       destination = { x: rect.left + rect.width / 2, y: rect.top + rect.height * .32 };
     }
     const source = cue && performance.now() - cue.time <= 1800 ? cue.point : undefined;
     motion.fly(source, destination, track.artwork);
+    motion.reveal(cover, { zoom: .9 });
+    motion.reveal(info, { x: 7, delay: 35 });
   }
 
   function onMediaClick(event) {
@@ -185,7 +188,7 @@ export function createNativeLayout({
   const page = (pathname) => pathname?.startsWith("/search/") ? "/search" : pathname;
   let currentPath = history.location?.pathname;
   let pageFrame;
-  const unlisten = history.listen?.((entry) => {
+  const unlisten = history.listen?.((entry, action) => {
     const path = entry?.location?.pathname ?? entry?.pathname ?? history.location?.pathname;
     if (!path || path === currentPath) return;
     const previous = currentPath;
@@ -194,7 +197,9 @@ export function createNativeLayout({
     if (!albumTransition.navigate(previous, path) && motion.active() && page(path) !== page(previous)) {
       pageFrame = requestAnimationFrame(() => {
         const view = panels.main?.querySelector(".main-view-container__scroll-node-child");
-        motion.reveal(view?.firstElementChild ?? view, 7);
+        const content = view?.firstElementChild ?? view ?? panels.main?.querySelector("main, [role='main']");
+        const returning = (entry?.action ?? action) === "POP";
+        motion.reveal(content, { x: returning ? -10 : 10 });
       });
     }
   });
@@ -230,7 +235,7 @@ export function createNativeLayout({
     ROOT.toggleAttribute("data-aura-native", active);
     ROOT.toggleAttribute("data-aura-native-compact", compact);
     ROOT.toggleAttribute("data-aura-native-local", active && Boolean(config.background));
-    ROOT.toggleAttribute("data-aura-native-motion", Boolean(supported && !config.reduceMotion));
+    ROOT.toggleAttribute("data-aura-native-motion", Boolean(supported && !config.reduceMotion && !immersive?.open));
     if (config.reduceMotion || immersive?.open) {
       albumTransition.cancel();
       motion.clear();
@@ -273,7 +278,7 @@ export function createNativeLayout({
   const sizes = new ResizeObserver(schedule);
   const shownMenus = new WeakSet();
   const layoutChanges = new MutationObserver((records) => {
-    if (!changesLayout(records, panels.root)) return;
+    if (document.hidden || !changesLayout(records, panels.root)) return;
     schedule();
     if (!motion.active()) return;
     let remaining = 4;
@@ -283,7 +288,7 @@ export function createNativeLayout({
         const popup = node.matches(MOTION_POPOVERS) ? node : node.querySelector(MOTION_POPOVERS);
         if (!popup || shownMenus.has(popup) || !visible(popup)) continue;
         shownMenus.add(popup);
-        motion.reveal(popup, 5);
+        motion.reveal(popup, { y: 5 });
         if (--remaining === 0) return;
       }
     }

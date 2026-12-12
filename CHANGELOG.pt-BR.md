@@ -1,0 +1,45 @@
+# AURA · Novidades
+
+[English](CHANGELOG.md) · **Português** · [Instalação](README.pt-BR.md#instalação)
+
+## 12 de dezembro de 2026 · Sua biblioteca no modo imersivo
+
+**v2026.12.12** · Abra uma playlist, escolha uma música e volte pro vinil. A fila e os controles continuam à mão o tempo todo.
+
+![Playlist no AURA com a capa atrás do título e a faixa atual em destaque](docs/media/aura-banner.jpg)
+
+### Escolha pela capa
+
+Abra a **Biblioteca** para ver seus álbuns e playlists. Use os filtros e clique em uma capa para ver as faixas. A própria arte vira um banner atrás do título. Se a imagem falhar, o nome e os controles continuam disponíveis.
+
+![Biblioteca do AURA com os filtros Tudo, Álbuns e Playlists](docs/media/aura-library.jpg)
+
+### Vá direto às favoritas
+
+**Músicas curtidas** agora abre no painel central. Clique em uma faixa para tocar. O destaque na lista acompanha a música que está tocando.
+
+![Músicas curtidas no painel central e fila à direita](docs/media/aura-liked-songs.jpg)
+
+| Para fazer isso | Use |
+| --- | --- |
+| Voltar ao mesmo ponto do catálogo | **Voltar** ou **Esc** na lista de faixas |
+| Ir direto pro vinil | **Reprodução** |
+| Fechar o modo imersivo de uma vez | **Sair** |
+
+### Movimento e letras
+
+- O vinil, o título, o menu e a fila aparecem em sequência ao longo de quase um segundo. **Reduzir movimento** pula essa animação.
+- Na janela normal, as capas das playlists agora se expandem até o cabeçalho, como as dos álbuns. Ao voltar, a capa retorna ao card de origem se ele estiver visível.
+- Nas letras sincronizadas, o destaque acompanha a próxima palavra ou linha e se reajusta quando você pausa ou pula para outro trecho.
+
+### Otimizações e correções
+
+- A biblioteca carrega **32 itens por página** e busca as miniaturas conforme elas se aproximam da área visível.
+- A fila reaproveita as linhas que continuam iguais. Uma música nova pode entrar sem reconstruir a lista inteira.
+- O AURA evita verificar o layout quando a janela está oculta e para de agendar destaques ao fechar as letras.
+- Usar o teclado deixou de desenhar aquele retângulo em volta do título da música. Os controles continuam mostrando o foco.
+- Ao trocar de tela, o AURA descarta respostas atrasadas da lista anterior. Se algo falhar, **Tentar novamente** recarrega a página.
+
+**Como atualizar** · Confira **Marketplace → Installed** ou siga o [guia de atualização manual](README.pt-BR.md#atualizar).
+
+*As capturas usam faixas de demonstração e um papel de parede personalizado. As capas usam a imagem dos [Penhascos Cósmicos fotografados pelo Webb](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/), de NASA, ESA, CSA e STScI.*

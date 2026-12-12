@@ -36,6 +36,17 @@
     lyrics: ["Letras", "Lyrics", "Şarkı sözleri"],
     library: ["Biblioteca", "Library", "Kitaplığın"],
     likedSongs: ["Músicas curtidas", "Liked Songs", "Beğenilen Şarkılar"],
+    all: ["Tudo", "All", "Tümü"],
+    albums: ["Álbuns", "Albums", "Albümler"],
+    playlists: ["Playlists", "Playlists", "Çalma listeleri"],
+    albumType: ["Álbum", "Album", "Albüm"],
+    playlistType: ["Playlist", "Playlist", "Çalma listesi"],
+    folderType: ["Pasta", "Folder", "Klasör"],
+    catalogLoading: ["Carregando…", "Loading…", "Yükleniyor…"],
+    catalogEmpty: ["Nada por aqui.", "Nothing here yet.", "Burada henüz bir şey yok."],
+    catalogError: ["Não foi possível carregar esta lista.", "Couldn't load this list.", "Bu liste yüklenemedi."],
+    previousPage: ["Página anterior", "Previous page", "Önceki sayfa"],
+    nextPage: ["Próxima página", "Next page", "Sonraki sayfa"],
     queueAndLyrics: ["Fila e letra", "Queue and lyrics", "Çalma sırası ve şarkı sözleri"],
     upNext: ["A seguir", "Up next", "Sıradakiler"],
     playbackQueue: ["Fila de reprodução", "Playback queue", "Çalma sırası"],
@@ -149,8 +160,8 @@
           <nav class="aura-nav" aria-label="${text.navigation}">
             <button type="button" data-aura="now" aria-controls="aura-scene" aria-pressed="true"><span class="aura-icon" data-icon="album" aria-hidden="true"></span>${text.nowPlaying}</button>
             <button type="button" data-aura="lyricsButton" aria-controls="aura-lyrics" aria-expanded="false"><span class="aura-icon" data-icon="lyrics" aria-hidden="true"></span>${text.lyrics}</button>
-            <button type="button" data-aura="library"><span class="aura-icon" data-icon="library" aria-hidden="true"></span>${text.library}</button>
-            <button type="button" data-aura="favorites"><span class="aura-icon" data-icon="heart" aria-hidden="true"></span>${text.likedSongs}</button>
+            <button type="button" data-aura="library" aria-controls="aura-scene" aria-pressed="false"><span class="aura-icon" data-icon="library" aria-hidden="true"></span>${text.library}</button>
+            <button type="button" data-aura="favorites" aria-controls="aura-scene" aria-pressed="false"><span class="aura-icon" data-icon="heart" aria-hidden="true"></span>${text.likedSongs}</button>
           </nav>
           <div class="aura-clock" data-aura="clock" hidden>
             <time data-aura="clockTime"></time>
@@ -158,9 +169,9 @@
           </div>
         </div>
         <section id="aura-scene" class="aura-scene aura-glass" data-aura="scene" aria-labelledby="aura-title">
-          <div class="aura-hero">
-            <div class="aura-turntable" aria-hidden="true">
-              <div class="aura-record">
+          <div class="aura-hero" data-aura="hero">
+            <div class="aura-turntable" data-aura="turntable" aria-hidden="true">
+              <div class="aura-record" data-aura="record">
                 <div class="aura-disc">
                   <div class="aura-label"><img data-aura="cover" alt="" referrerpolicy="no-referrer" hidden></div>
                 </div>
@@ -171,6 +182,31 @@
               <h1 id="aura-title" class="aura-title" data-aura="title" tabindex="-1" autofocus aria-live="polite"></h1>
               <p class="aura-artist" data-aura="artist" hidden></p>
               <p class="aura-album" data-aura="album" hidden></p>
+            </div>
+          </div>
+          <div class="aura-catalog" data-aura="catalog" hidden>
+            <div class="aura-catalog-bar">
+              <div class="aura-catalog-banner" data-aura="catalogBanner" aria-hidden="true" hidden></div>
+              <button type="button" data-aura="catalogBack" aria-label="${text.back}" title="${text.back}">‹</button>
+              <div class="aura-catalog-heading">
+                <span data-aura="catalogInfo" hidden></span>
+                <h1 class="aura-catalog-title" id="aura-catalog-title" data-aura="catalogTitle" tabindex="-1"></h1>
+              </div>
+              <div class="aura-catalog-filters" data-aura="catalogFilters" hidden>
+                <button type="button" data-filter="all">${text.all}</button>
+                <button type="button" data-filter="album">${text.albums}</button>
+                <button type="button" data-filter="playlist">${text.playlists}</button>
+              </div>
+            </div>
+            <div class="aura-catalog-body" data-aura="catalogBody">
+              <div class="aura-catalog-status" role="status" data-aura="catalogStatus"></div>
+              <button type="button" data-aura="catalogRetry" hidden>${text.retry}</button>
+              <div class="aura-catalog-list" data-aura="catalogList"></div>
+            </div>
+            <div class="aura-catalog-pages" data-aura="catalogPages" hidden>
+              <button type="button" data-aura="catalogPrev" aria-label="${text.previousPage}" title="${text.previousPage}">‹</button>
+              <span data-aura="catalogRange"></span>
+              <button type="button" data-aura="catalogNext" aria-label="${text.nextPage}" title="${text.nextPage}">›</button>
             </div>
           </div>
         </section>
@@ -476,31 +512,6 @@
     ).join("");
   }
 
-  function navigateNative(spicetify, target, query = "") {
-    // A Biblioteca lateral usa o controle nativo quando ele está disponível.
-    if (target === "library") {
-      const sidebar = document.querySelector("#Desktop_LeftSidebar_Id, .YourLibraryX");
-      const toggle = document.querySelector('button[aria-controls="Desktop_LeftSidebar_Id"]')
-        ?? sidebar?.querySelector("button.main-yourLibraryX-collapseButton");
-      if (toggle?.getClientRects().length && !toggle.disabled) {
-        if (toggle.getAttribute("aria-expanded") === "false" ||
-            (toggle.getAttribute("aria-expanded") === null && sidebar?.clientWidth < 120)) {
-          toggle.click();
-        }
-        toggle.focus();
-        return;
-      }
-      const libraryLink = sidebar?.querySelector('a[href^="/collection/"], a[href^="/playlist/"]');
-      if (libraryLink?.getClientRects().length) {
-        libraryLink.focus();
-        return;
-      }
-    }
-    if (target === "search") {
-      spicetify.Platform.History.push(query ? "/search/" + encodeURIComponent(query) : "/search");
-    } else spicetify.Platform.History.push("/collection/tracks");
-  }
-
   function mount(spicetify) {
     const locale = spicetify.Locale?.getLocale?.() || spicetify.Platform.Session?.locale ||
       document.documentElement.lang || "pt-BR";
@@ -559,12 +570,11 @@
     let cover = "";
     let accentInput;
     let queueSnapshot;
-    let manualQueueKeys = new Set();
     let stopQueue;
     let lyricsTrack = null;
     let lyricsView;
     let lyricsModule;
-    let lyricsFrame;
+    let lyricsTimer;
     let playing = false;
     let listening = false;
     let playerTimer;
@@ -582,6 +592,8 @@
     let profileItem;
     let nativeLayout;
     let immersiveMotion;
+    let catalog;
+    let catalogMode;
 
     const clamp = (value, max) => Math.min(max, Math.max(0, Number.isFinite(value) ? value : 0));
     const updateText = (node, text) => {
@@ -591,7 +603,7 @@
     function showControls() {
       clearTimeout(idleTimer);
       dialog.removeAttribute("data-idle");
-      if (prefs.autoHide && dialog.open && playing && !document.hidden && ui.settings.hidden && !drag) {
+      if (prefs.autoHide && dialog.open && playing && !document.hidden && ui.settings.hidden && !catalogMode && !drag) {
         idleTimer = setTimeout(() => dialog.setAttribute("data-idle", ""), IDLE_DELAY);
       }
     }
@@ -619,17 +631,24 @@
       return prefs.lyricsTrackOffsets[lyricsTrack?.uri] ?? prefs.lyricsOffsetMs;
     }
 
-    function paintLyricsFrame() {
-      lyricsFrame = undefined;
-      if (!playing || !dialog.open || document.hidden || ui.lyrics.hidden || !lyricsView?.isTimed()) return;
-      const state = readPlayerState();
-      if (trackFromState(state)?.uri === lyricsTrack?.uri && drag?.slider !== ui.seek) {
-        lyricsView.updateTime(playbackPosition(state), lyricsOffset());
-      }
-      lyricsFrame = requestAnimationFrame(paintLyricsFrame);
+    // Wake at the next word or line boundary. Player events resync after seeks and pauses.
+    function syncLyricsTime(position, speed) {
+      clearTimeout(lyricsTimer);
+      const remaining = lyricsView.updateTime(position, lyricsOffset());
+      const rate = Number.isFinite(speed) ? speed : 1;
+      if (!playing || drag?.slider === ui.seek || rate <= 0 || !Number.isFinite(remaining)) return;
+      lyricsTimer = setTimeout(onLyricsCue, Math.max(16, Math.ceil(remaining / rate)));
     }
 
-    function paintProgress(position = playbackPosition()) {
+    function onLyricsCue() {
+      if (!playing || !dialog.open || document.hidden || ui.lyrics.hidden || drag?.slider === ui.seek) return;
+      const state = readPlayerState();
+      if (trackFromState(state)?.uri === lyricsTrack?.uri) {
+        syncLyricsTime(playbackPosition(state), state?.speed);
+      }
+    }
+
+    function paintProgress(position = playbackPosition(), speed) {
       const duration = clamp(player.getDuration(), Number.MAX_SAFE_INTEGER);
       const elapsed = clamp(position, duration);
       const elapsedLabel = player.formatTime(elapsed);
@@ -645,10 +664,7 @@
         ui.lyricsEarlier.disabled = offset <= -MAX_LYRICS_OFFSET;
         ui.lyricsLater.disabled = offset >= MAX_LYRICS_OFFSET;
         lyricsView.setTrack(lyricsTrack, duration);
-        lyricsView.updateTime(elapsed, offset);
-        if (playing && lyricsFrame === undefined && lyricsView.isTimed()) {
-          lyricsFrame = requestAnimationFrame(paintLyricsFrame);
-        }
+        syncLyricsTime(elapsed, speed);
       }
     }
 
@@ -663,7 +679,7 @@
       const track = trackFromState(state);
       if (track !== current) syncTrack(track);
       syncPlayback(state);
-      if (drag?.slider !== ui.seek) paintProgress(playbackPosition(state));
+      if (drag?.slider !== ui.seek) paintProgress(playbackPosition(state), state?.speed);
       if (drag?.slider !== ui.volume) paintVolume(player.getVolume());
       const now = performance.now();
       if (forceExtras || now - lastExtras >= PLAYER_FALLBACK_DELAY) {
@@ -755,11 +771,53 @@
       return tracks.filter((item) =>
         typeof item?.uri === "string" && item.uri && !/^spotify:(?:delimiter|separator)(?::|$)/.test(item.uri),
       ).map((item) => {
-        const occurrence = (occurrences.get(item.uri) ?? 0) + 1;
-        occurrences.set(item.uri, occurrence);
         const uid = item.uid || null;
-        return { uri: item.uri, uid, key: uid || item.uri + "#" + occurrence, ...trackDetails(item, text) };
+        const id = uid || item.uri;
+        const occurrence = (occurrences.get(id) ?? 0) + 1;
+        occurrences.set(id, occurrence);
+        const { title, artist, artwork } = trackDetails(item, text);
+        return { uri: item.uri, uid, key: id + "#" + occurrence, title, artist, artwork };
       });
+    }
+
+    function sameRow(a, b) {
+      return a?.key === b.key && a.uri === b.uri && a.uid === b.uid &&
+        a.title === b.title && a.artist === b.artist && a.artwork === b.artwork;
+    }
+
+    function updateRows(list, items, previous, rowFor) {
+      if (previous?.length === items.length && items.every((item, i) => sameRow(previous[i], item))) return previous;
+      const old = new Map(previous?.map((item) => [item.key, item]));
+      let arrival;
+      for (const item of items) {
+        const match = old.get(item.key);
+        if (sameRow(match, item)) {
+          item.row = match.row;
+          old.delete(item.key);
+        } else {
+          item.row = rowFor(item);
+          if (!match && list === ui.queueManual) arrival ??= item.row;
+        }
+      }
+      // Remove expired rows first so advancing a long queue leaves the surviving nodes in place.
+      for (const item of old.values()) item.row.remove();
+      let cursor = list.firstElementChild;
+      for (const { row } of items) {
+        if (row === cursor) cursor = cursor.nextElementSibling;
+        else list.insertBefore(row, cursor);
+      }
+      if (previous && ui.settings.hidden && immersiveMotion?.active()) {
+        if (arrival) {
+          const viewport = ui.queueScroll.getBoundingClientRect();
+          const rect = arrival.getBoundingClientRect();
+          if (rect.bottom > viewport.top && rect.top < viewport.bottom) immersiveMotion.reveal(arrival, { x: 12 });
+        }
+        if (items.length && items[0].row !== arrival && items[0].row !== previous[0]?.row &&
+            ui.queueScroll.scrollTop === 0 && !list.parentElement.hidden) {
+          immersiveMotion.reveal(items[0].row, { y: 10 });
+        }
+      }
+      return items;
     }
 
     async function playQueuedTrack(origin, { uri, uid }) {
@@ -781,21 +839,23 @@
         queue ? text.emptyQueue : text.queueUnavailable;
       const origin = player.origin ?? spicetify.Platform.PlayerAPI;
       const canPlayQueuedTrack = typeof origin?.skipToNext === "function";
-      const capabilityChanged = queueSnapshot?.canPlay !== canPlayQueuedTrack;
-      const manualSignature = JSON.stringify(manual);
-      const nextSignature = JSON.stringify(next);
-      if (!capabilityChanged && queueSnapshot?.status === status && queueSnapshot.manual === manualSignature &&
-          queueSnapshot.next === nextSignature) return;
-      updateText(ui.queueStatus, status);
-      ui.queueStatus.hidden = !status;
-      ui.queueScroll.hidden = Boolean(status);
-      ui.queueManualGroup.hidden = !manual.length;
-      ui.queueNextGroup.hidden = !next.length;
-      ui.queueNextHeading.hidden = !manual.length;
-      const rowFor = (item, arriving) => {
+      if (queueSnapshot && (queueSnapshot.canPlay !== canPlayQueuedTrack || queueSnapshot.origin !== origin)) {
+        ui.queueManual.replaceChildren();
+        ui.queueTracks.replaceChildren();
+        queueSnapshot = undefined;
+      }
+      if (!queueSnapshot || queueSnapshot.status !== status ||
+          queueSnapshot.manual.length !== manual.length || queueSnapshot.next.length !== next.length) {
+        updateText(ui.queueStatus, status);
+        ui.queueStatus.hidden = !status;
+        ui.queueScroll.hidden = Boolean(status);
+        ui.queueManualGroup.hidden = !manual.length;
+        ui.queueNextGroup.hidden = !next.length;
+        ui.queueNextHeading.hidden = !manual.length;
+      }
+      const rowFor = (item) => {
         const { title, artist, artwork } = item;
         const row = document.createElement("li");
-        if (arriving) row.setAttribute("data-aura-queue-arrival", "");
         const button = document.createElement("button");
         button.type = "button";
         button.className = "aura-queue-track";
@@ -836,15 +896,11 @@
         row.append(button);
         return row;
       };
-      if (capabilityChanged || queueSnapshot?.manual !== manualSignature) {
-        const updating = queueSnapshot !== undefined;
-        ui.queueManual.replaceChildren(...manual.map((item) => rowFor(item, updating && !manualQueueKeys.has(item.key))));
-        manualQueueKeys = new Set(manual.map((item) => item.key));
-      }
-      if (capabilityChanged || queueSnapshot?.next !== nextSignature) {
-        ui.queueTracks.replaceChildren(...next.map((item) => rowFor(item, false)));
-      }
-      queueSnapshot = { status, manual: manualSignature, next: nextSignature, canPlay: canPlayQueuedTrack };
+      queueSnapshot = {
+        status, origin, canPlay: canPlayQueuedTrack,
+        manual: updateRows(ui.queueManual, manual, queueSnapshot?.manual, rowFor),
+        next: updateRows(ui.queueTracks, next, queueSnapshot?.next, rowFor),
+      };
     }
 
     function syncTrack(track) {
@@ -870,10 +926,15 @@
       syncAccent();
       syncBackground();
       paintProgress();
-      if (changedTrack) showControls();
-      if (animateTrack) {
-        immersiveMotion?.wave(ui.cover.closest(".aura-record"), 310);
-        immersiveMotion?.reveal(ui.title.parentElement, 7);
+      if (changedTrack) {
+        showControls();
+        catalog?.markCurrent();
+      }
+      if (animateTrack && !catalogMode) {
+        immersiveMotion?.wave(ui.record, 310);
+        immersiveMotion?.reveal(ui.record, { zoom: .965 });
+        immersiveMotion?.reveal(ui.title.parentElement, { y: 9, delay: 35 });
+        immersiveMotion?.reveal(ui.dockTitle.parentElement, { x: 6 });
       }
     }
 
@@ -905,8 +966,7 @@
         stopQueue?.();
         stopQueue = undefined;
         clearInterval(playerTimer);
-        cancelAnimationFrame(lyricsFrame);
-        lyricsFrame = undefined;
+        clearTimeout(lyricsTimer);
         playing = false;
         dialog.removeAttribute("data-playing");
         lyricsView?.clear();
@@ -928,21 +988,23 @@
     function resetParallax() {
       clearTimeout(pointerTimer);
       pointerTimer = undefined;
-      ui.stage.style.removeProperty("--aura-drift-x");
-      ui.stage.style.removeProperty("--aura-drift-y");
+      ui.turntable.style.removeProperty("--aura-drift-x");
+      ui.turntable.style.removeProperty("--aura-drift-y");
     }
 
     function moveParallax(event) {
       if (event.pointerType !== "mouse" || reducedMotion.matches || prefs.reduceMotion || !prefs.depth ||
-          !ui.settings.hidden || stacked.matches) return;
+          !ui.settings.hidden || catalogMode || stacked.matches) return;
       pointerX = event.clientX;
       pointerY = event.clientY;
       if (pointerTimer !== undefined) return;
       pointerTimer = setTimeout(() => {
         pointerTimer = undefined;
         const strength = prefs.depth / 100;
-        ui.stage.style.setProperty("--aura-drift-x", ((pointerX / dialog.clientWidth - .5) * 15 * strength).toFixed(2) + "px");
-        ui.stage.style.setProperty("--aura-drift-y", ((pointerY / dialog.clientHeight - .5) * 11 * strength).toFixed(2) + "px");
+        const x = (pointerX / dialog.clientWidth - .5) * 15 * strength;
+        const y = (pointerY / dialog.clientHeight - .5) * 11 * strength;
+        ui.turntable.style.setProperty("--aura-drift-x", x.toFixed(2) + "px");
+        ui.turntable.style.setProperty("--aura-drift-y", y.toFixed(2) + "px");
       }, 40);
     }
 
@@ -986,7 +1048,10 @@
       for (const setting of TOGGLES) ui[setting].checked = prefs[setting];
       for (const setting of Object.keys(VISUAL_RANGES)) paintRange(ui[setting], prefs[setting], prefs[setting] + "%");
       dialog.toggleAttribute("data-reduced", prefs.reduceMotion);
-      if (prefs.reduceMotion) immersiveMotion?.clear();
+      if (prefs.reduceMotion) {
+        immersiveMotion?.clear();
+        resetParallax();
+      }
       applyVisualRanges(prefs);
       syncAccent();
       syncPanels();
@@ -994,6 +1059,7 @@
       if (playbarButton) {
         const label = (prefs.modifiers === "ctrl-shift" ? "Ctrl+Shift+" : "Ctrl+Alt+") + prefs.key;
         playbarButton.label = immersiveLabel + " (" + label + ")";
+        playbarButton.element.setAttribute("aria-label", immersiveLabel);
         playbarButton.element.setAttribute("aria-keyshortcuts", label.replace("Ctrl", "Control"));
       }
     }
@@ -1014,7 +1080,56 @@
       if (dialog.open) syncProgress(true);
     }
 
+    function hideCatalog() {
+      if (!catalogMode) return;
+      catalogMode = undefined;
+      catalog?.clear();
+      ui.catalog.hidden = true;
+      ui.hero.hidden = false;
+      ui.scene.setAttribute("aria-labelledby", ui.title.id);
+      ui.library.setAttribute("aria-pressed", "false");
+      ui.favorites.setAttribute("aria-pressed", "false");
+      ui.now.setAttribute("aria-pressed", "true");
+      if (dialog.open) {
+        showControls();
+        ui.title.focus({ preventScroll: true });
+        immersiveMotion?.reveal(ui.hero, { y: 8 });
+      }
+    }
+
+    async function showCatalog(mode) {
+      if (!ui.lyrics.hidden) toggleLyrics();
+      resetParallax();
+      catalogMode = mode;
+      ui.hero.hidden = true;
+      ui.catalog.hidden = false;
+      ui.scene.setAttribute("aria-labelledby", ui.catalogTitle.id);
+      ui.now.setAttribute("aria-pressed", "false");
+      ui.library.setAttribute("aria-pressed", String(mode === "library"));
+      ui.favorites.setAttribute("aria-pressed", String(mode === "favorites"));
+      showControls();
+      if (!catalog) {
+        ui.catalogTitle.textContent = mode === "library" ? text.library : text.likedSongs;
+        ui.catalogStatus.textContent = text.catalogLoading;
+        try {
+          const { createCatalog } = await import("./node_modules/aura-native/library.mjs");
+          if (catalogMode !== mode || lifetime.signal.aborted || catalog) return;
+          catalog = createCatalog({
+            spicetify, ui, text, artworkUrl, drawIcon, control, hideCatalog,
+            currentUri: () => current?.uri,
+            reveal: () => immersiveMotion?.reveal(ui.catalogList, { y: 8 }),
+          });
+        } catch {
+          if (catalogMode === mode) ui.catalogStatus.textContent = text.catalogError;
+          return;
+        }
+      }
+      catalog.open(mode);
+      if (stacked.matches) ui.scene.scrollIntoView({ block: "nearest" });
+    }
+
     function toggleLyrics() {
+      hideCatalog();
       const open = ui.lyrics.hidden;
       ui.lyrics.hidden = !open;
       ui.lyricsButton.setAttribute("aria-expanded", String(open));
@@ -1022,12 +1137,12 @@
       syncPanels();
       showControls();
       if (!open) {
-        cancelAnimationFrame(lyricsFrame);
-        lyricsFrame = undefined;
+        clearTimeout(lyricsTimer);
         lyricsView?.clear();
+        if (!ui.queue.hidden && prefs.lyricsPosition === "side") immersiveMotion?.reveal(ui.queue, { x: -9 });
         return;
       }
-      immersiveMotion?.reveal(ui.lyrics);
+      immersiveMotion?.reveal(ui.lyrics, prefs.lyricsPosition === "below" ? { y: 8 } : { x: 9 });
       if (stacked.matches || prefs.lyricsPosition === "below") ui.lyrics.scrollIntoView({ block: "nearest" });
       if (lyricsView) {
         paintProgress();
@@ -1039,7 +1154,7 @@
       lyricsModule ??= import("./node_modules/aura-lyrics/view.mjs").then(({ createLyricsView }) => {
         if (lifetime.signal.aborted) return;
         const cosmos = spicetify.CosmosAsync;
-        lyricsView = createLyricsView(ui.lyrics, lifetime.signal, () => prefs.reduceMotion, text, cosmos?.get?.bind(cosmos));
+        lyricsView = createLyricsView(ui.lyrics, lifetime.signal, () => prefs.reduceMotion, text, cosmos?.get?.bind(cosmos), onLyricsCue);
         if (!ui.lyrics.hidden && dialog.open) paintProgress();
       }).catch(() => {
         status.textContent = text.lyricsModuleError;
@@ -1057,7 +1172,7 @@
       ui.shell.inert = true;
       resetParallax();
       ui.settingsBack.focus();
-      immersiveMotion?.reveal(ui.settings.firstElementChild, 7);
+      immersiveMotion?.reveal(ui.settings.firstElementChild, { y: 7 });
       showControls();
     }
 
@@ -1075,6 +1190,7 @@
     function closeView() {
       if (dialog.open) dialog.close();
       immersiveMotion?.clear();
+      hideCatalog();
       if (!ui.lyrics.hidden) toggleLyrics();
       if (!ui.settings.hidden) closeSettings(false);
       clearTimeout(releaseTimer);
@@ -1084,7 +1200,6 @@
       cover = "";
       syncAccent();
       queueSnapshot = undefined;
-      manualQueueKeys.clear();
       ui.queueManual.replaceChildren();
       ui.queueTracks.replaceChildren();
       showImage(ui.cover, "");
@@ -1104,12 +1219,17 @@
       }
       dialog.showModal();
       observePlayer();
-      immersiveMotion?.reveal(ui.stage, 7);
+      immersiveMotion?.reveal(ui.record, { zoom: .9, opacity: .12, duration: 860 });
+      immersiveMotion?.reveal(ui.title.parentElement, { y: 16, opacity: 0, duration: 760, delay: 120 });
+      immersiveMotion?.reveal(ui.now.parentElement, { x: -14, opacity: 0, duration: 680, delay: 210 });
+      if (!ui.queue.hidden) immersiveMotion?.reveal(ui.queue, { x: 14, opacity: 0, duration: 680, delay: 290 });
     }
 
     function dismissView() {
-      if (ui.settings.hidden) closeView();
-      else closeSettings(true);
+      if (!ui.settings.hidden) closeSettings(true);
+      else if (catalogMode && catalog) catalog.back();
+      else if (catalogMode) hideCatalog();
+      else closeView();
     }
 
     function keyDown(event) {
@@ -1188,24 +1308,23 @@
     ui.settingsBack.addEventListener("click", () => closeSettings(true), eventOptions);
     ui.exit.addEventListener("click", closeView, eventOptions);
     ui.now.addEventListener("click", () => {
+      hideCatalog();
       if (!ui.lyrics.hidden) toggleLyrics();
       ui.title.focus();
     }, eventOptions);
-    function openNative(target, query) {
-      closeView();
-      try {
-        navigateNative(spicetify, target, query);
-      } catch {
-        spicetify.showNotification(text.navigationError, true);
-      }
-    }
-    ui.library.addEventListener("click", () => openNative("library"), eventOptions);
-    ui.favorites.addEventListener("click", () => openNative("favorites"), eventOptions);
+    ui.catalogBack.addEventListener("click", () => catalog ? catalog.back() : hideCatalog(), eventOptions);
+    ui.library.addEventListener("click", () => showCatalog("library"), eventOptions);
+    ui.favorites.addEventListener("click", () => showCatalog("favorites"), eventOptions);
     ui.searchForm.addEventListener("submit", (event) => {
       event.preventDefault();
       const query = ui.query.value.trim();
       ui.query.value = "";
-      openNative("search", query);
+      closeView();
+      try {
+        spicetify.Platform.History.push(query ? "/search/" + encodeURIComponent(query) : "/search");
+      } catch {
+        spicetify.showNotification(text.navigationError, true);
+      }
     }, eventOptions);
 
     for (const setting of ["modifiers", "key", "colorMode", "lyricsPosition", "accent"]) {

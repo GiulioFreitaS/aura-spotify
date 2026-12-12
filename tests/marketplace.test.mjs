@@ -28,7 +28,7 @@ async function prepareBundle(t, locale, savedSettings = {}, marketplaceCss) {
   t.after(() => browser.close());
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
-    reducedMotion: "reduce",
+    reducedMotion: savedSettings.reduceMotion === false ? "no-preference" : "reduce",
   });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -64,6 +64,7 @@ async function prepareBundle(t, locale, savedSettings = {}, marketplaceCss) {
       version: 4, nativeLayout: true, nativeCutouts: true, reduceMotion: true, ...savedSettings,
     })]]);
     document.documentElement.lang = "en";
+    const events = new EventTarget();
     globalThis.Spicetify = {
       Locale: locale !== "pt-BR" ? { getLocale: () => locale } : undefined,
       Menu: locale === "en-GB" ? {
@@ -77,8 +78,9 @@ async function prepareBundle(t, locale, savedSettings = {}, marketplaceCss) {
           isPaused: false,
           nextItems: [{ ...track, uri: "spotify:track:auranext", name: "Próxima faixa" }],
         },
-        addEventListener() {},
-        removeEventListener() {},
+        addEventListener: events.addEventListener.bind(events),
+        removeEventListener: events.removeEventListener.bind(events),
+        dispatchEvent: events.dispatchEvent.bind(events),
         getProgress: () => 12_000,
         getDuration: () => 180_000,
         getVolume: () => 0.7,
@@ -88,7 +90,10 @@ async function prepareBundle(t, locale, savedSettings = {}, marketplaceCss) {
         getMute: () => false,
         formatTime: (ms) => Math.floor(ms / 60_000) + ":00",
       },
-      Platform: { Session: { locale: "pt-BR" }, History: { location: { pathname: "/" }, listen: () => () => {} } },
+      Platform: { Session: { locale: "pt-BR" }, History: {
+        location: { pathname: "/" },
+        listen(callback) { this.navigate = callback; return () => { delete this.navigate; }; },
+      } },
       LocalStorage: {
         get: (key) => preferences.get(key),
         set: (key, value) => preferences.set(key, value),
@@ -382,6 +387,237 @@ test("a busca nativa recebe cliques sobre o painel central", { timeout: 20_000 }
   assert.deepEqual(errors, []);
 });
 
+test("a transição de capas atende playlists e o movimento reduzido cancela os efeitos", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", { reduceMotion: false });
+  await page.locator("#main").evaluate((root, src) => {
+    root.innerHTML = `<div class="Root__top-container">
+      <main id="main-view"><div class="main-view-container__scroll-node-child">
+        <a class="main-card-cardContainer" href="/playlist/0123456789ABCDEFGHIJKL">
+          <img src="${src}" class="main-cardImage-image" width="80" height="80">
+        </a>
+      </div></main>
+      <footer class="Root__now-playing-bar"><div class="main-trackInfo-container">Title</div></footer>
+    </div>`;
+  }, albumArt);
+  await page.locator("html[data-aura-native-motion]").waitFor();
+  const changes = await page.evaluate(async () => {
+    const card = document.querySelector("a.main-card-cardContainer");
+    const src = card.querySelector("img");
+    await src.decode();
+    card.addEventListener("click", (event) => event.preventDefault());
+    card.click();
+    const page = document.createElement("div");
+    page.dataset.testid = "playlist-page";
+    const cover = src.cloneNode();
+    cover.className = "main-entityHeader-image";
+    cover.width = cover.height = 180;
+    page.append(cover);
+    card.replaceWith(page);
+    await cover.decode();
+    const history = Spicetify.Platform.History;
+    history.navigate({ pathname: card.getAttribute("href") }, "PUSH");
+    await new Promise(requestAnimationFrame);
+    const album = !!document.querySelector(".aura-motion-album");
+    history.navigate({ pathname: "/collection" }, "POP");
+    await new Promise(requestAnimationFrame);
+    const back = page.getAnimations()[0]?.effect.getKeyframes()[0].translate;
+    Spicetify.Player.data.item.uri = "spotify:track:other";
+    Spicetify.Player.dispatchEvent(new Event("songchange"));
+    return { album, back, dock: document.querySelector(".main-trackInfo-container").getAnimations().length };
+  });
+  assert.deepEqual(changes, { album: true, back: "-10px", dock: 1 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator(".aura-motion-ring").first().waitFor({ state: "detached" });
+  await page.keyboard.press("Control+Alt+KeyA");
+  assert.equal(await page.locator(".aura-record").evaluate((node) => node.getAnimations({ subtree: true }).length), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("a entrada imersiva é gradual e o teclado só desenha o foco nos controles", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", { reduceMotion: false });
+  await page.keyboard.press("Control+Alt+KeyA");
+  const title = page.locator("#aura-title");
+  const duration = await page.locator(".aura-record").evaluate((node) =>
+    node.getAnimations().some((a) => a.effect.getTiming().duration >= 750));
+  assert.ok(duration);
+  await page.keyboard.press("KeyK");
+  assert.equal(await title.evaluate((node) => document.activeElement === node && getComputedStyle(node).outlineStyle === "none"), true);
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), "solid");
+  await page.keyboard.press("Escape");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.keyboard.press("Control+Alt+KeyA");
+  assert.equal(await page.locator(".aura-record").evaluate((node) => node.getAnimations().length), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("o catálogo imersivo abre álbuns, playlists e curtidas sem mudar de página no Spotify", { timeout: 25_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB");
+  await page.evaluate((art) => {
+    const { Platform, Player } = Spicetify;
+    const album = { uri: "spotify:album:a", name: "Album A", artists: [{ name: "Band" }], images: [{ url: art }] };
+    const playlist = { uri: "spotify:playlist:p", name: "Playlist P", owner: { name: "DJ" } };
+    const song = { uri: "spotify:track:s", name: "Song S", artists: [{ name: "Band" }], duration: { milliseconds: 120000 } };
+    globalThis.routes = [];
+    globalThis.plays = [];
+    Platform.History.push = (route) => routes.push(route);
+    Player.playUri = (...args) => plays.push(args);
+    Platform.LibraryAPI = {
+      getContentsPrimaryFilterId: (type) => type,
+      getContents: ({ filters }) => ({ items: filters ? [filters[0] === "album" ? album : playlist] : [album, playlist] }),
+      getTracks: ({ offset, limit }) => ({
+        items: Array.from({ length: offset ? 1 : limit }, (_, index) =>
+          ({ ...song, name: "Liked " + (offset + index) })), totalLength: limit + 1,
+      }),
+    };
+    Platform.PlaylistAPI = { getContents: (uri) => uri === playlist.uri ? { items: [{ ...song, uid: "copy" }] } : null };
+    Spicetify.GraphQL = { Definitions: { queryAlbumTracks: "album" }, Request: (query, { uri }) => {
+      if (uri !== album.uri || query !== "album") throw Error("Unexpected query");
+      return { data: { albumUnion: { tracksV2: { items: [{ track: {
+        ...song, artists: { items: [{ profile: { name: "Artist" } }] }, duration: { totalMilliseconds: 60000 },
+      } }], totalCount: 1 } } } };
+    } };
+  }, albumArt);
+  await page.keyboard.press("Control+Alt+KeyA");
+  const click = (key) => page.locator('[data-aura="' + key + '"]').click();
+  const cards = page.locator(".aura-catalog-card");
+  const tracks = page.locator(".aura-catalog-track");
+  await click("library");
+  await cards.first().waitFor();
+  assert.equal(await cards.count(), 2);
+  await cards.first().click();
+  await tracks.first().waitFor();
+  assert.match(await tracks.first().textContent(), /Song SArtist1:00/);
+  await tracks.first().click();
+  await page.keyboard.press("Escape");
+  await page.locator('[data-filter="playlist"]').click();
+  assert.equal(await cards.count(), 1);
+  await cards.first().click();
+  await tracks.first().click();
+  await click("catalogBack");
+  assert.equal(await cards.count(), 1);
+  await click("favorites");
+  await tracks.first().waitFor();
+  assert.equal(await tracks.count(), 32);
+  await click("catalogNext");
+  await page.getByText("Liked 32", { exact: true }).click();
+  await click("catalogPrev");
+  await page.getByText("Liked 0", { exact: true }).waitFor();
+  await click("now");
+  await page.locator("#aura-title").waitFor();
+  const { routes, plays } = await page.evaluate(() => ({ routes: globalThis.routes, plays: globalThis.plays }));
+  assert.deepEqual(routes, []);
+  assert.deepEqual(plays.map(([uri]) => uri), ["spotify:album:a", "spotify:playlist:p", "spotify:track:s"]);
+  assert.deepEqual(plays[1][2].skipTo, { uri: "spotify:track:s", uid: "copy" });
+  assert.deepEqual(errors, []);
+});
+
+test("os banners usam a maior capa, acompanham a navegação e admitem capas ausentes", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB");
+  await page.route(albumArt + "-playlist", (route) => route.fulfill({ contentType: "image/png", body: wallpaper }));
+  await page.route(albumArt + "-missing", (route) => route.abort());
+  await page.evaluate((art) => {
+    const empty = { items: [] };
+    Spicetify.Platform.LibraryAPI = {
+      getContents: () => ({ items: [
+        { name: "Album", uri: "spotify:album:a", images: [{ url: art }] },
+        { name: "Long title ".repeat(15), uri: "spotify:playlist:p",
+          images: [{ url: art, width: 180 }, { url: art + "-playlist", width: 640 }] },
+        { name: "Unavailable", uri: "spotify:playlist:b", images: [{ url: art + "-missing" }] },
+        { name: "No art", uri: "spotify:playlist:c" },
+      ] }),
+      getTracks: () => empty,
+    };
+    Spicetify.Platform.PlaylistAPI = { getContents: () => empty };
+    Spicetify.GraphQL = { Definitions: { queryAlbumTracks: {} }, Request: () => ({ data: { albumUnion: { tracks: empty } } }) };
+  }, albumArt);
+  await page.keyboard.press("Control+Alt+KeyA");
+  const banner = page.locator(".aura-catalog-banner");
+  const cards = page.locator(".aura-catalog-card");
+  await page.locator('[data-aura="library"]').click();
+  await cards.first().click();
+  await banner.locator("img:visible").waitFor();
+  assert.equal(await banner.locator("img").getAttribute("src"), albumArt);
+  await page.keyboard.press("Escape");
+  assert.equal(await banner.locator("img").count(), 0);
+  await cards.nth(1).click();
+  await banner.locator("img:visible").waitFor();
+  assert.equal(await banner.locator("img").getAttribute("src"), albumArt + "-playlist");
+  for (const width of [1440, 940, 390]) {
+    await page.setViewportSize({ width, height: 820 });
+    const art = await banner.boundingBox();
+    const title = await page.locator("#aura-catalog-title").boundingBox();
+    assert.ok(title.x >= art.x && title.x + title.width <= art.x + art.width + 1);
+    assert.ok(title.y >= art.y && title.y + title.height <= art.y + art.height + 1);
+    assert.ok(art.width <= width);
+  }
+  await page.locator('[data-aura="favorites"]').click();
+  assert.equal(await banner.isHidden(), true);
+  await page.locator('[data-aura="library"]').click();
+  for (const index of [2, 3]) {
+    await cards.nth(index).click();
+    await banner.waitFor({ state: "hidden" });
+    assert.equal(await banner.locator("img").count(), 0);
+    await page.locator('[data-aura="catalogBack"]').click();
+  }
+  assert.deepEqual(errors, []);
+});
+
+test("as curtidas ignoram respostas atrasadas, permitem tentar de novo e respeitam o Esc", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR");
+  await page.evaluate(() => {
+    let tries = 0;
+    Spicetify.Platform.LibraryAPI = {
+      getContents: () => new Promise((resolve) => { globalThis.finish = resolve; }),
+      getTracks: () => {
+        if (!tries++) throw Error("offline");
+        return { items: [Spicetify.Player.data.item] };
+      },
+    };
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="library"]').click();
+  await page.waitForFunction(() => globalThis.finish);
+  await page.locator('[data-aura="favorites"]').click();
+  await page.evaluate(() => globalThis.finish({ items: [] }));
+  await page.getByRole("button", { name: "Tentar novamente" }).click();
+  await page.locator('.aura-catalog-track[aria-current="true"]').waitFor();
+  assert.equal(await page.locator("#aura-catalog-title").textContent(), "Músicas curtidas");
+  await page.keyboard.press("Escape");
+  await page.locator("#aura-title").waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#aura-immersive[open]").count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("avançar na fila reaproveita as linhas e anima só a faixa promovida", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", { reduceMotion: false });
+  await page.evaluate(() => {
+    const { data } = Spicetify.Player;
+    data.nextItems = Array.from({ length: 50 }, (_, i) => ({ ...data.item, uid: String(i), name: "Item " + i }));
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  const result = await page.locator('[data-aura="queueTracks"]').evaluate((list) => {
+    const before = Array.from(list.children);
+    const player = Spicetify.Player;
+    player.data.item = player.data.nextItems.shift();
+    player.data.nextItems.push({ ...player.data.item, uid: "50", name: "Item 50" });
+    player.dispatchEvent(new Event("songchange"));
+    return {
+      retained: before.filter((node) => node.isConnected).length,
+      promoted: list.firstElementChild === before[1],
+      moving: Array.from(list.children).filter((node) => node.getAnimations().length).length,
+      last: list.lastElementChild.querySelector("strong").textContent,
+    };
+  });
+  assert.deepEqual(result, { retained: 49, promoted: true, moving: 1, last: "Item 50" });
+  await page.locator('[data-aura="settingsButton"]').click();
+  await page.locator('[data-aura="reduceMotion"]').check();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".aura-record").evaluate((node) => node.getAnimations({ subtree: true }).length), 0);
+  assert.deepEqual(errors, []);
+});
+
 test("a fila imersiva toca a ocorrência escolhida e mantém a sequência do Spotify", { timeout: 20_000 }, async (t) => {
   const { page, errors } = await prepareBundle(t, "en-GB");
   await page.evaluate(() => {
@@ -409,6 +645,44 @@ test("a fila imersiva toca a ocorrência escolhida e mantém a sequência do Spo
   assert.deepEqual(await page.evaluate(() => globalThis.queueSelection), { uri: "spotify:track:queued", uid: "queue-2" });
   assert.equal(await page.locator('[data-aura="title"]').textContent(), "Segunda cópia");
   await page.getByRole("button", { name: /Depois da fila/ }).waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test("letras agendam as mudanças entre eventos do player e param ao pausar", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", { reduceMotion: false });
+  await page.evaluate(() => {
+    const player = Spicetify.Player;
+    player.data.item.uri = "spotify:track:0123456789ABCDEFGHIJKL";
+    Object.assign(player.data, { isPaused: true, positionAsOfTimestamp: 900 });
+    Spicetify.CosmosAsync = { get: async () => ({ lyrics: { syncType: "LINE_SYNCED", lines: [
+      { words: "A", startTimeMs: "1000", endTimeMs: "1280" },
+      { words: "B", startTimeMs: "1160", endTimeMs: "1800" },
+    ] } }) };
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="lyricsButton"]').click();
+  await page.locator(".aura-lyric-line").first().waitFor();
+  await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-01-01T12:01:00Z"));
+  await page.evaluate(() => {
+    const player = Spicetify.Player;
+    Object.assign(player.data, { isPaused: false, timestamp: Date.now(), speed: 2 });
+    player.dispatchEvent(new Event("onplaypause"));
+  });
+  const current = page.locator('.aura-lyric-line[aria-current="true"]');
+  await page.clock.runFor(55);
+  assert.deepEqual(await current.allTextContents(), ["A"]);
+  await page.clock.runFor(80);
+  assert.deepEqual(await current.allTextContents(), ["A", "B"]);
+  await page.clock.runFor(60);
+  assert.deepEqual(await current.allTextContents(), ["B"]);
+  await page.evaluate(() => {
+    const player = Spicetify.Player;
+    Object.assign(player.data, { isPaused: true, positionAsOfTimestamp: 1100 });
+    player.dispatchEvent(new Event("onplaypause"));
+  });
+  await page.clock.runFor(400);
+  assert.deepEqual(await current.allTextContents(), ["A"]);
   assert.deepEqual(errors, []);
 });
 
