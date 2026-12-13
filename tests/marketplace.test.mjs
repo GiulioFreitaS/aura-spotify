@@ -409,6 +409,75 @@ test("as páginas nativas deixam o vidro aparecer atrás das capas e das faixas"
   assert.deepEqual(errors, []);
 });
 
+test("a ilha usa o espaço do Windows para o relógio e anima a busca sem deslocar o perfil", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", { reduceMotion: false });
+  await page.addStyleTag({ content: desktopGrid + `
+    .main-globalNav-searchSection, .main-globalNav-searchContainer, .main-globalNav-contentRight { display: flex; }
+    .main-globalNav-searchInputSection { width: 100%; }
+    .searchInputCollapsed:not(.forceExpandSearchInput) .main-globalNav-searchInputContainer { width: 48px; }
+    .main-globalNav-contentRight > div { width: 135px; }
+  ` });
+  await page.locator("#main").evaluate((main) => {
+    main.innerHTML = `<div class="desktop-shell Root__top-container">
+      <header id="global-nav-bar" class="searchInputCollapsed">
+        <section class="main-globalNav-searchSection"><div class="main-globalNav-searchContainer">
+          <div class="main-globalNav-searchInputSection">
+            <form class="main-globalNav-searchInputContainer"><input data-top-bar-search></form>
+          </div>
+        </div></section>
+        <div class="main-globalNav-contentRight"><button>Profile</button><div></div></div>
+      </header><article id="main-view"></article>
+    </div>`;
+  });
+  const clock = page.locator("#global-nav-bar .aura-nav-clock");
+  await clock.waitFor();
+  assert.match(await clock.innerText(), /^\d\d:\d\d$/);
+  const profile = page.getByRole("button", { name: "Profile" });
+  const before = await profile.boundingBox();
+  const time = await clock.boundingBox();
+  assert.ok(time.x > before.x + before.width);
+  const form = page.locator(".main-globalNav-searchInputContainer");
+  assert.equal((await form.boundingBox()).width, 48);
+  const motion = await form.evaluate((node) => {
+    node.closest("header").classList.add("forceExpandSearchInput");
+    return node.getAnimations().find((item) => item.transitionProperty === "width")?.effect.getTiming().duration;
+  });
+  assert.equal(motion, 390);
+  await form.evaluate((node) => Promise.all(node.getAnimations().map((item) => item.finished)));
+  assert.ok((await form.boundingBox()).width > 220);
+  assert.equal((await profile.boundingBox()).x, before.x);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await form.evaluate((node) => getComputedStyle(node).transitionDuration), "0s");
+  await page.setViewportSize({ width: 960, height: 760 });
+  await clock.waitFor({ state: "detached" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await clock.waitFor();
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.locator('[data-aura="showClock"]').uncheck();
+  await clock.waitFor({ state: "detached" });
+  assert.deepEqual(errors, []);
+});
+
+test("os botões da janela reaparecem no topo e ao sair do imersivo sem layout nativo", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", { nativeLayout: false }, undefined, () => {
+    Spicetify.Platform.operatingSystem = "Windows";
+    globalThis.visibilityLog = [];
+    Spicetify.Platform.NativeAPI = { setWindowButtonsVisibility: (value) => visibilityLog.push(value) };
+  });
+  await page.mouse.move(600, 410);
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.waitForFunction(() => visibilityLog.at(-1) === false);
+  await page.mouse.move(600, 62);
+  await page.mouse.move(1400, 21);
+  await page.mouse.move(1400, 80);
+  await page.mouse.move(1400, 160);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => visibilityLog.at(-1) === true);
+  assert.deepEqual(await page.evaluate(() => visibilityLog), [false, true, false, true]);
+  assert.deepEqual(errors, []);
+});
+
 test("a busca nativa recebe cliques sobre o painel central", { timeout: 20_000 }, async (t) => {
   const { page, errors } = await prepareBundle(t, "en-GB", { panelTransparency: 100 });
   await page.addStyleTag({ content: desktopGrid + `
@@ -528,12 +597,46 @@ test("a entrada imersiva é gradual e o teclado só desenha o foco nos controles
   assert.deepEqual(errors, []);
 });
 
+test("o título do vinil ajusta palavras longas ao painel e recupera a fonte para nomes curtos", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB");
+  await page.setViewportSize({ width: 1920, height: 1028 });
+  const changeTitle = (name) => page.evaluate((name) => {
+    const p = Spicetify.Player;
+    p.data.item = { ...p.data.item, name, uri: p.data.item.uri + "x" };
+    p.dispatchEvent(new Event("songchange"));
+  }, name);
+  await changeTitle("Cowboys and Angels - Remastered");
+  await page.keyboard.press("Control+Alt+KeyA");
+  const title = page.locator("#aura-title");
+  const measure = () => title.evaluate(async (node) => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    range.setStart(node.firstChild, node.textContent.indexOf("Remastered"));
+    return {
+      size: parseFloat(getComputedStyle(node).fontSize),
+      lines: Math.round(node.offsetHeight / parseFloat(getComputedStyle(node).lineHeight)),
+      fits: node.clientWidth >= node.scrollWidth && range.getClientRects().length === 1,
+    };
+  });
+  const wide = await measure();
+  assert.equal(wide.fits, true);
+  assert.equal(wide.lines, 2);
+  await page.setViewportSize({ width: 1310, height: 820 });
+  await page.waitForFunction((size) => parseFloat(getComputedStyle(document.querySelector("#aura-title")).fontSize) < size, wide.size);
+  const narrow = await measure();
+  assert.ok(narrow.fits && narrow.size < wide.size);
+  await changeTitle("Luz");
+  await page.waitForFunction((size) => parseFloat(getComputedStyle(document.querySelector("#aura-title")).fontSize) > size, narrow.size);
+  assert.deepEqual(errors, []);
+});
+
 function videoFixture() {
   const { Player, Platform } = Spicetify;
   const track = Player.data.item;
   document.getElementById("main").innerHTML =
     '<div class="VideoPlayer__container"><video muted></video></div>';
-  Object.defineProperty(document.querySelector("video"), "readyState", { value: 1 });
+  Object.defineProperty(document.querySelector("video"), "readyState", { value: 1, configurable: true });
   Platform.ConnectAPI = {};
   Platform.ConnectDevicesAPI = { getActiveDevice: () => ({ isLocal: !globalThis.remote }) };
   const video = { ...track, uri: "spotify:track:video", mediaType: "video",
@@ -553,6 +656,40 @@ function videoFixture() {
   };
   updatePlayer(track, ["switch-to-video"]);
 }
+
+test("a introdução usa o relógio do vídeo, guarda o primeiro verso e preserva o ajuste do áudio", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", {
+    lyricsTrackOffsets: { "spotify:track:auratest": -300 },
+  }, undefined, videoFixture);
+  await page.evaluate(() => {
+    const media = document.querySelector("video");
+    Object.defineProperties(media, { readyState: { value: 4 }, currentTime: { value: 24.5, writable: true } });
+    Spicetify.Player.data.isPaused = true;
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.getByRole("button", { name: "Cinema mode" }).click();
+  const sync = page.getByRole("button", { name: "First line now" });
+  await sync.click();
+  const saved = () => page.evaluate(() => JSON.parse(Spicetify.LocalStorage.get("aura:preferences")).lyricsTrackOffsets);
+  assert.deepEqual(await saved(), { "spotify:track:auratest": -300, "video:spotify:track:video": 23_500 });
+  const current = page.locator('.aura-lyric-line[aria-current="true"]');
+  assert.equal(await current.count(), 1);
+  await page.evaluate(() => {
+    document.querySelector("video").currentTime = 23;
+    Spicetify.Player.dispatchEvent(new Event("onprogress"));
+  });
+  assert.equal(await current.count(), 0);
+  await page.keyboard.press("Escape");
+  await page.locator('[data-aura="lyricsButton"]').click();
+  assert.equal(await sync.count(), 0);
+  assert.equal(await page.locator('[data-aura="trackOffsetValue"]').textContent(), "-0.3 s");
+  await page.getByRole("button", { name: "Cinema mode" }).click();
+  await sync.waitFor();
+  assert.equal(await page.locator('[data-aura="trackOffsetValue"]').textContent(), "+23.5 s");
+  await page.getByRole("button", { name: "Restore the default delay" }).click();
+  assert.deepEqual(await saved(), { "spotify:track:auratest": -300 });
+  assert.deepEqual(errors, []);
+});
 
 test("cinema usa o vídeo nativo, sincroniza a letra e devolve o vinil e a fila com Esc", { timeout: 20_000 }, async (t) => {
   const { page, errors } = await prepareBundle(t, "en-GB", { lyricsPosition: "below" }, undefined, videoFixture);

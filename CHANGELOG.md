@@ -7,6 +7,9 @@
 **v2026.12.13** · Play a track on this computer and open immersive mode. If Spotify offers its music video, **Cinema mode** appears under the title. Tracks without a clip keep the vinyl view.
 
 - **Watch with lyrics.** The player uses Spotify's own video and playback clock. Hide the lyrics for a wider frame, then bring them back with one click. **Esc** restores the record and your previous lyrics layout.
+- **Sync a long intro.** AURA looks for the video's own timed lyrics first. If the words still come in early, click **First line now** when you hear the first line. AURA remembers the adjustment for that clip and keeps your audio timing separate.
+- **Read longer titles.** The vinyl view sizes the title to fit the space beside the record. The desktop search bar opens more smoothly, and the clock appears beside your profile when there’s room.
+- **Reveal window controls on Windows.** Move the pointer to the top of Spotify or press **Tab** to bring back minimize, maximize and close.
 - **Spotify Connect fix.** Cinema Mode now checks which device is playing. If your phone is active, choose this computer in Spotify's device picker. Switching windows while a clip loads no longer uses up the loading timeout.
 - **Open settings from the desktop.** Use the gear in the top bar or **AURA · Settings** in the profile menu. Wallpaper and glass settings apply across both views.
 - **Keep your place in Liked Songs.** Starting a song from the immersive catalog keeps Spotify in your collection, including across pages. Shuffle and manually queued songs still affect what plays next.

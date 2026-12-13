@@ -48,7 +48,8 @@ export function trackKey(track) {
   const title = normalizedTitle(track.title);
   const artist = normalized(track.primaryArtist);
   if (!title || !artist) return null;
-  return JSON.stringify([track.uri, title, artist, normalized(track.artist), normalized(track.album), Math.round(track.durationMs)]);
+  return JSON.stringify([track.uri, title, artist, normalized(track.artist), normalized(track.album),
+    Math.round(track.durationMs), track.audio?.uri, track.audio?.durationMs]);
 }
 
 export function matchesTrack(track, record) {
@@ -360,8 +361,15 @@ export function createLyricsService({
     job.promise = queue.then(async () => {
       if (signal?.aborted) return null;
       let result = await requestSpotify(track, signal);
+      // Video versions can have their own cues. Match the original recording
+      // by its own length if the clip includes an intro or end credits.
+      const audio = track.audio ? { ...track, ...track.audio, audio: undefined } : track;
+      if (track.audio && !signal?.aborted && !hasTiming(result)) {
+        const original = cache.get(trackKey(audio)) ?? await requestSpotify(audio, signal);
+        if (!result || hasTiming(original)) result = original;
+      }
       if (!signal?.aborted && !hasTiming(result)) {
-        const fallback = await requestLrclib(track, signal);
+        const fallback = await requestLrclib(audio, signal);
         if (!result || hasTiming(fallback)) result = fallback;
       }
       if (!result || signal?.aborted) return null;

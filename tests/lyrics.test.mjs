@@ -128,6 +128,29 @@ test("diferencia letra simples, instrumental e ausência de letra", () => {
   assert.equal(classifyLyrics(track, { ...record, plainLyrics: null }).reason, "missing");
 });
 
+test("o clipe prioriza suas próprias marcações e pode reutilizar o áudio sem misturar os dois caches", async () => {
+  const audio = { ...track, uri: "spotify:track:" + "a".repeat(22) };
+  const video = { ...track, uri: "spotify:track:" + "b".repeat(22), durationMs: 210_400, audio };
+  const requests = [];
+  const service = createLyricsService({
+    fetchSpotify: async (url) => {
+      const id = new URL(url).pathname.split("/").at(-1);
+      requests.push(id[0]);
+      if (id.startsWith("c")) return null;
+      return { lyrics: { syncType: "LINE_SYNCED", lines: [
+        { words: "Verso", startTimeMs: id.startsWith("a") ? 3000 : 28_000 },
+      ] } };
+    },
+    fetchLyrics: () => { throw Error("unexpected request"); },
+  });
+  assert.equal((await service.lookup(audio)).lines[0].startMs, 3000);
+  assert.equal((await service.lookup(video)).lines[0].startMs, 28_000);
+  const other = { ...video, uri: "spotify:track:" + "c".repeat(22) };
+  assert.equal((await service.lookup(other)).lines[0].startMs, 3000);
+  assert.equal((await service.lookup(audio)).lines[0].startMs, 3000);
+  assert.deepEqual(requests, ["a", "b", "c"]);
+});
+
 test("cache limitado remove o menos recente e expira registros positivos e negativos", () => {
   let now = 100;
   const cache = createLyricsCache(2, () => now);

@@ -42,6 +42,7 @@ Play a song **on this computer**. When Spotify offers a music video, choose **Ci
 | In the player | What happens |
 | --- | --- |
 | **Lyrics** | Hide the lyrics for a wider picture, or bring them back alongside the video. |
+| **First line now** | If a long intro throws off the synced lyrics, click when you hear the first line. AURA saves the correction for this video only. |
 | **Move the pointer** | Bring the playback controls back after they fade. |
 | **Back to vinyl** or **Esc** | Return to the record and restore your previous lyrics layout. |
 

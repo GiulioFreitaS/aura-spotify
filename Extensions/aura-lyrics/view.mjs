@@ -169,6 +169,10 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
   }
 
   return {
+    firstVerseMs() {
+      if (!hasTiming(result)) return;
+      return result.lines.find((line) => /[\p{L}\p{N}]/u.test(line.text))?.startMs;
+    },
     setTrack(nextTrack, nextDuration) {
       if (track === nextTrack && duration === nextDuration) return;
       track = nextTrack;
@@ -185,8 +189,12 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
       else lookup();
     },
     updateTime(positionMs, offsetMs) {
-      if (!hasTiming(result)) return Infinity;
       const next = positionMs - offsetMs;
+      if (!hasTiming(result)) {
+        // A paused clip may finish loading without another progress event.
+        time = next;
+        return Infinity;
+      }
       const jumped = Math.abs(next - time) >= 750;
       const recenter = lastCentered === -1 && active.size && performance.now() >= manualScrollUntil;
       const changed = next < time || next >= nextChange || recenter;

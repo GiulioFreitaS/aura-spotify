@@ -42,6 +42,7 @@ Toque uma música **neste computador**. Quando o Spotify oferecer o videoclipe, 
 | No player | O que acontece |
 | --- | --- |
 | **Letras** | Recolhe a letra pra ampliar o vídeo ou traz os versos de volta ao lado do clipe. |
+| **1º verso agora** | Se a introdução do clipe adiantar a letra, clique ao ouvir o primeiro verso. O AURA salva o ajuste só para esse vídeo. |
 | **Mover o mouse** | Mostra os controles de reprodução depois que eles somem. |
 | **Voltar ao vinil** ou **Esc** | Recupera o disco e a posição anterior das letras. |
 

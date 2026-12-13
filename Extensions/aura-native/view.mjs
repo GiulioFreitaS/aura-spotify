@@ -82,8 +82,49 @@ function changesLayout(records, shell) {
   });
 }
 
+// The Windows caption buttons live outside the DOM, above even modal dialogs.
+function watchWindowButtons(platform, signal) {
+  const windows = /^win/i.test(platform.operatingSystem || navigator.platform);
+  if (!windows) return () => {};
+  let enabled = false;
+  let nearTop = false;
+  let visible = true;
+  const options = { signal, capture: true };
+
+  async function sync() {
+    if (document.fullscreenElement || typeof platform.NativeAPI?.setWindowButtonsVisibility !== "function") return;
+    const show = !enabled || nearTop || document.hidden;
+    if (visible === show) return;
+    visible = show;
+    try {
+      await platform.NativeAPI.setWindowButtonsVisibility(show);
+    } catch {
+      // Older clients may expose the API without supporting it.
+      if (visible === show) visible = !show;
+    }
+  }
+
+  window.addEventListener("pointermove", (event) => {
+    const reveal = event.pointerType === "touch" || event.clientY <= (nearTop ? 88 : 72);
+    if (reveal === nearTop) return;
+    nearTop = reveal;
+    sync();
+  }, { ...options, passive: true });
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Tab" || (event.key === "Alt" && !event.ctrlKey)) {
+      nearTop = true;
+      sync();
+    }
+  }, options);
+  document.addEventListener("visibilitychange", sync, options);
+  document.addEventListener("fullscreenchange", () => { visible = true; sync(); }, options);
+  signal.addEventListener("abort", () => { enabled = false; sync(); }, { once: true });
+  return (active) => { enabled = active; sync(); };
+}
+
 export function createNativeLayout({
   spicetify, signal, layoutLabel, preferences, setLayout, getBackdrop, getTrack, accentForArtwork,
+  navClock, syncClock,
 }) {
   const veil = document.createElement("div");
   veil.className = "aura-native-background";
@@ -102,6 +143,7 @@ export function createNativeLayout({
   const options = { signal };
   const player = spicetify.Player;
   const immersive = document.getElementById("aura-immersive");
+  const setAutoHide = watchWindowButtons(spicetify.Platform, signal);
   const motion = createMotion({
     host: document.body,
     signal,
@@ -234,6 +276,15 @@ export function createNativeLayout({
     ROOT.toggleAttribute("data-aura-native-compact", compact);
     ROOT.toggleAttribute("data-aura-native-local", active && Boolean(config.background));
     ROOT.toggleAttribute("data-aura-native-motion", Boolean(supported && !config.reduceMotion && !immersive?.open));
+    setAutoHide(Boolean(active || immersive?.open));
+    const clockHost = active && !compact && config.showClock ? panels.top : null;
+    if (clockHost && navClock.parentElement !== clockHost) {
+      clockHost.append(navClock);
+      syncClock();
+    } else if (!clockHost && navClock.parentElement) {
+      navClock.remove();
+      syncClock();
+    }
     if (config.reduceMotion || immersive?.open) {
       albumTransition.cancel();
       motion.clear();
@@ -300,6 +351,7 @@ export function createNativeLayout({
     player.removeEventListener("songchange", onTrackChange);
     button?.deregister?.();
     menu?.deregister?.();
+    navClock.remove();
     veil.remove();
     for (const panel of Object.values(panels)) panel?.removeAttribute(PANEL_ATTRIBUTE);
     ROOT.style.removeProperty("--aura-native-accent");

@@ -171,5 +171,11 @@ export function createCinema({ dialog, ui, player, connect, readState, setView, 
     clearTimeout(restoreTimer);
     leave();
   }, { once: true });
-  return { sync, leave, reposition: () => projected?.position() };
+  function positionMs() {
+    const video = projected?.surface.querySelector("video");
+    if (video?.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && Number.isFinite(video.currentTime)) {
+      return video.currentTime * 1000;
+    }
+  }
+  return { sync, leave, positionMs, reposition: () => projected?.position() };
 }

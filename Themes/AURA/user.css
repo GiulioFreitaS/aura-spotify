@@ -728,10 +728,19 @@
 #aura-immersive .aura-title {
   margin: 0;
   color: var(--aura-paper);
-  font: 400 clamp(2.4rem, 4.65vw, 5.65rem)/.99 Georgia, Cambria, serif;
-  letter-spacing: -.068em;
-  overflow-wrap: anywhere;
+  font: 400 clamp(2.4rem, 4.65vw, 5.65rem)/1.05 Georgia, Cambria, serif;
+  letter-spacing: -.055em;
+  overflow-wrap: normal;
+  word-break: normal;
   text-wrap: balance;
+}
+
+#aura-immersive .aura-title[data-overflow] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 #aura-immersive .aura-artist, #aura-immersive .aura-album { margin: 0; overflow-wrap: anywhere; }
@@ -956,7 +965,7 @@
 #aura-immersive .aura-lyrics-meta a { color: var(--aura-accent); text-decoration: underline; text-underline-offset: .18em; }
 #aura-immersive .aura-lyrics-status { margin: 1rem 0; color: var(--aura-muted); font-size: .9rem; }
 #aura-immersive button.aura-lyrics-retry { border-color: var(--aura-line); font-size: .85rem; }
-#aura-immersive .aura-lyrics-timing { display: flex; gap: .3rem; margin-block-end: .8rem; }
+#aura-immersive .aura-lyrics-timing { display: flex; flex-wrap: wrap; gap: .3rem; margin-block-end: .8rem; }
 #aura-immersive .aura-lyrics-timing button {
   min-inline-size: 2.15rem;
   min-block-size: 2rem;
@@ -968,6 +977,12 @@
 }
 #aura-immersive .aura-lyrics-timing button[data-aura="resetTrackTiming"] { min-inline-size: 3.5rem; }
 #aura-immersive .aura-lyrics-timing button[data-aura="resetTrackTiming"]:disabled { opacity: 1; }
+#aura-immersive .aura-lyrics-timing button[data-aura="syncVerse"] {
+  color: var(--aura-accent);
+  margin-inline-start: auto;
+  border-radius: 2rem;
+  padding-inline: .8rem;
+}
 
 #aura-immersive .aura-lyrics-scroll {
   position: relative;
@@ -1312,6 +1327,7 @@ html[data-aura-native] [data-aura-panel="top"]:has(input:is([data-top-bar-search
 }
 
 html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="top"] {
+  position: relative;
   width: min(64rem, calc(100% - 256px));
   height: 54px;
   align-self: start;
@@ -1346,6 +1362,47 @@ html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="top"] .
   flex: 0 0 auto;
   gap: clamp(5px, .75vw, 12px);
   margin-inline-end: 0;
+}
+
+html[data-aura-native] [data-aura-panel="top"] > .aura-nav-clock {
+  flex: none;
+  align-self: center;
+  color: var(--spice-text, #fff8ef);
+  font-size: 1rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .035em;
+  line-height: 1.2;
+  pointer-events: none;
+  user-select: none;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 38%);
+}
+
+/* Windows reserves a blank slot after the avatar for its caption buttons. */
+html[data-aura-native] [data-aura-panel="top"]:has(.main-globalNav-contentRight > div:last-child:empty) > .aura-nav-clock {
+  position: absolute;
+  inset-inline-end: clamp(24px, 2.5vw, 44px);
+}
+
+/* Give both endpoints a numeric width. Spotify normally expands to auto. */
+html[data-aura-native] [data-aura-panel="top"]:is(:not(.searchInputCollapsed), .forceExpandSearchInput)
+  .main-globalNav-searchInputSection > .main-globalNav-searchInputContainer {
+  width: 100%;
+}
+
+html[data-aura-native] [data-aura-panel="top"] .main-globalNav-searchInputSection > .main-globalNav-searchInputContainer {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-aura-native][data-aura-native-motion] [data-aura-panel="top"]
+    .main-globalNav-searchInputSection > .main-globalNav-searchInputContainer {
+    transition: width 390ms cubic-bezier(.22, 1, .36, 1);
+  }
+  html[data-aura-native][data-aura-native-motion] [data-aura-panel="top"].searchInputCollapsed:not(.forceExpandSearchInput)
+    .main-globalNav-searchInputSection > .main-globalNav-searchInputContainer {
+    transition-duration: 260ms;
+  }
 }
 
 html[data-aura-native] :is([data-aura-panel="left"], [data-aura-panel="main"], [data-aura-panel="right"], [data-aura-panel="dock"]) {

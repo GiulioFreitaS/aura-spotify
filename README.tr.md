@@ -42,6 +42,7 @@ spicetify apply
 | Oynatıcı | İşlev |
 | --- | --- |
 | **Şarkı sözleri** | Daha geniş bir görüntü için sözleri gizle veya videonun yanına geri getir. |
+| **İlk dize şimdi** | Uzun bir giriş yüzünden sözler erken görünüyorsa ilk dizeyi duyduğunda tıkla. AURA bu ayarı yalnızca bu klip için kaydeder. |
 | **Fareyi hareket ettir** | Gizlenen oynatma kontrollerini geri getir. |
 | **Plağa dön** veya **Esc** | Plağa ve önceki şarkı sözü düzenine geri dön. |
 
