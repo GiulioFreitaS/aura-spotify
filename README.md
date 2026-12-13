@@ -1,61 +1,113 @@
-# AURA
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/aura.png">
+  <img src="docs/media/aura.gif" alt="AURA for Spicetify" width="100%">
+</picture>
 
 **English** · [Português](README.pt-BR.md) · [Türkçe](README.tr.md)
 
-**A Spicetify theme and extension for Spotify on Windows, Linux, and macOS.** AURA gives the library, browsing view, and Now Playing panel their own floating surfaces. Immersive mode turns the album cover into a spinning record.
+**A vinyl player for Spotify desktop. Browse your library, sing along and watch music videos without leaving the player.**
 
-[Demo](#demo) · [Installation](#installation) · [Spotify updates](#spotify-updates) · [Using AURA](#using-aura) · [Development](#development)
+[Install](#installation) · [Cinema Mode](#cinema-mode) · [Controls](#using-aura) · [Gallery](#gallery) · [Update](#updating) · [What's new](CHANGELOG.md)
 
-**[December 12 update · Your library in immersive mode](CHANGELOG.md)** · Browse albums, playlists, and Liked Songs while the queue stays in view.
-
-## Demo
-
-### Immersive player and queue
-
-![AURA in immersive mode with a vinyl record, a playback queue, and floating controls](docs/media/aura-imersivo.png)
-
-### Library and cover banners
-
-![An open playlist in the immersive library, with its cover behind the title and the queue on the right](docs/media/aura-banner.jpg)
-
-### Desktop layout with adjustable glass
-
-![Three translucent floating panels reveal the wallpaper behind the library, album page, and Now Playing view](docs/media/aura-paineis.png)
-
-### Immersive lyrics
-
-![Synchronized lyrics next to the vinyl record with per-track timing controls](docs/media/aura-letras.png)
-
-These previews use demo tracks and a custom wallpaper. The covers use [Webb’s Cosmic Cliffs](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/) by NASA, ESA, CSA, and STScI.
-
-## Features
-
-### Desktop layout
-
-- **Three floating panels with perspective** for your library, browsing, and the current track, plus a floating navigation bar and player.
-- **Album-based lighting** along the panel edges, navigation bar, and player. The light changes with the current track and also works with custom wallpaper.
-- **Animations across pages, menus, cards, and controls.** Start a track from a card to see its cover travel toward Now Playing or the player bar. Open an album or playlist to see its artwork expand into the header and return to the original card when that card is visible.
-- **Customizable wallpaper.** AURA uses the album cover by default. To match your system wallpaper, select the image file in the immersive settings. The same background fills the space behind the floating panels.
-
-### Immersive mode
-
-- **A cover grid** for saved albums and playlists. Pick a cover to see its track list and artwork banner, or open **Liked Songs** directly.
-- **A spinning record with album artwork**, a customizable background, an optional clock, and controls for playback, volume, seeking, shuffle, repeat, and liked tracks.
-- **An interactive queue** that puts manually queued tracks above the upcoming album or playlist tracks. Select a track to jump to it.
-- **Lyrics in the side panel or below the record**, with word-by-word timing, line timing, or plain text depending on the track. [LRCLIB](https://lrclib.net/docs)
-- **Saved settings** for panel transparency, color, wallpaper, keyboard shortcut, dimming, record size, and 3D depth. Reduce motion also applies to the desktop layout.
+![AURA playing 24Hrs with a vinyl record, the queue and playback controls](docs/media/2026-12-13/vinyl.png)
 
 ## Installation
 
-### Install from Marketplace
+Windows · macOS · Linux
 
-1. Install Spicetify and Marketplace using the official guide.
-2. In Spotify, open **Marketplace → Themes** and search for **AURA**.
-3. Install the theme and restart Spotify if prompted. AURA loads its immersive player, queue, and lyrics with the theme.
+1. Set up [Spicetify and Marketplace](https://spicetify.app/docs/getting-started/) for Spotify desktop.
+2. Open **Marketplace → Themes**. Search for **AURA** by **GiulioFreitaS**, then install it. Allow the included JavaScript to load the player and settings.
+3. Play a track. Click the **record in the playback bar** or press **Ctrl + Alt + A** (**Control + Option + A** on Mac).
 
-[Set up Spicetify and Marketplace](https://spicetify.app/docs/getting-started)
+The **gear in the top bar** opens AURA settings. The **disc next to it** toggles the floating panels.
 
-### Compatibility
+<details>
+<summary><strong>Marketplace asks for current_theme to be set to marketplace</strong></summary>
+
+If you want Marketplace to manage your theme, run these commands in a terminal, then reopen the Themes tab. This switches away from your current manual theme.
+
+```sh
+spicetify config current_theme marketplace
+spicetify apply
+```
+
+[Spicetify CLI](https://spicetify.app/docs/cli/commands)
+
+</details>
+
+## Cinema Mode
+
+Play a song **on this computer**. When Spotify offers a music video, choose **Cinema mode** under the title. The record gives way to the video and your wallpaper dims.
+
+| In the player | What happens |
+| --- | --- |
+| **Lyrics** | Hide the lyrics for a wider picture, or bring them back alongside the video. |
+| **Move the pointer** | Bring the playback controls back after they fade. |
+| **Back to vinyl** or **Esc** | Return to the record and restore your previous lyrics layout. |
+
+**No Cinema mode button?** Look for **Switch to video** in Spotify on this device. A looping Canvas, a video podcast or playback on a phone through Spotify Connect won't enable Cinema Mode. Lyric timing depends on the track.
+
+## Using AURA
+
+| I want to… | Where to go |
+| --- | --- |
+| Change the wallpaper | **Settings → Scene and color → Choose image**. Switch back with **Use album cover**. |
+| See more of the background | Raise **Panel transparency**. The slider changes both layouts. |
+| Play an album or a playlist | **Library → Albums / Playlists**. Pick a cover, then a track. |
+| Start from a favorite | **Liked Songs → track**. Spotify continues from your collection in the current playback order. |
+| Skip ahead | Select a song in **Up next**. Manually queued songs appear first. |
+| Adjust lyrics | In **Lyrics**, use **− / +** in 0.1 s steps. Select the offset to reset that song. |
+| Tone down animations | Turn on **Reduce motion** in settings. AURA also follows your system preference. |
+| Go back | **Esc** goes back one level. **Now playing** returns to the vinyl. **Exit** closes immersive mode. |
+
+<details>
+<summary><strong>Window sizes, languages and lyrics sources</strong></summary>
+
+In a small window, AURA keeps the glass and wallpaper but uses Spotify's compact layout. Maximize the window for angled panels and floating navigation. AURA follows Spotify's language in English, Portuguese and Turkish, with English as the fallback.
+
+AURA first looks for synced lyrics on Spotify. When it queries [LRCLIB](https://lrclib.net/docs), it sends the track title, artist, album and duration. Depending on the track you may see word timing, line timing, plain text or no lyrics. You can shift timing by up to five seconds per song.
+
+</details>
+
+## Gallery
+
+Select any screenshot to see it at full size.
+
+| Floating desktop panels | Liked Songs on desktop |
+| :---: | :---: |
+| [![Floating desktop panels](docs/media/2026-12-13/desktop.png)](docs/media/2026-12-13/desktop.png) | [![Liked Songs on desktop](docs/media/2026-12-13/liked-songs.png)](docs/media/2026-12-13/liked-songs.png) |
+| **Immersive library** | **Album artwork and tracks** |
+| [![Immersive library](docs/media/2026-12-13/library.png)](docs/media/2026-12-13/library.png) | [![Album artwork and tracks](docs/media/2026-12-13/album.png)](docs/media/2026-12-13/album.png) |
+
+[![Synced lyrics](docs/media/2026-12-13/lyrics.png)](docs/media/2026-12-13/lyrics.png)
+
+## Updating
+
+For a Marketplace install, open **Marketplace → Installed**, apply the AURA update when listed and reload Spotify. If Spotify itself just updated, check [Spicetify compatibility](https://github.com/spicetify/cli/releases) first.
+
+For a manual install on Windows, back up your current files, then update `Themes\AURA\user.css`, `Extensions\aura.js`, and the `aura-lyrics` and `aura-native` modules under `Extensions\node_modules` in your Spicetify data folder. Run `spicetify apply` to load the update. [Spicetify JavaScript modules](https://spicetify.app/docs/development/js-modules)
+
+<details>
+<summary><strong>Restoring your previous setup</strong></summary>
+
+For Marketplace installs, remove AURA under **Installed**.
+
+For a manual install on Windows, set `$auraBackup` to the path printed during installation.
+
+```powershell
+Copy-Item -LiteralPath $auraBackup -Destination (spicetify -c).Trim() -Force -ErrorAction Stop
+```
+
+Run `spicetify apply` to reload your previous customizations. If you were using the original Spotify client before installing AURA, run `spicetify restore`. [Spicetify restore command](https://spicetify.app/docs/cli/commands#restore)
+
+To allow future Spotify updates, run `.\Windows\Atualizacoes-AURA.ps1 unblock`.
+
+</details>
+
+## Advanced setup
+
+<details>
+<summary><strong>Windows reference build, version ranges and test coverage</strong></summary>
 
 | Platform | Spotify versions supported by Spicetify 2.46.7 |
 | --- | --- |
@@ -65,7 +117,10 @@ These previews use demo tracks and a custom wallpaper. The covers use [Webb’s 
 
 AURA's Spotify desktop test reference is **1.3.9.2055 on Windows**. The repository checks exercise the package and UI in Chromium on Windows, Linux, and macOS. [Spicetify 2.46.7 release notes](https://github.com/spicetify/cli/releases/tag/v2.46.7)
 
-### Manual installation on Windows
+</details>
+
+<details>
+<summary><strong>Manual installation on Windows</strong></summary>
 
 #### 1. Set up Spotify and get AURA
 
@@ -91,9 +146,6 @@ spicetify backup
 #### 2. Apply AURA
 
 Run this block from the project folder. It saves your previous configuration to a dated file. Keep the path it prints so you can restore that configuration later.
-
-<details>
-<summary>Show the installation commands</summary>
 
 ```powershell
 $auraData = (spicetify path userdata).Trim()
@@ -141,7 +193,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not apply AURA to Spotify.' }
 
 </details>
 
-## Spotify updates
+<details>
+<summary><strong>Reapply Spicetify or manage Spotify updates on Windows</strong></summary>
+
+### Spotify updates
 
 After updating Spotify, check version compatibility and reapply Spicetify. [Updating Spicetify](https://spicetify.app/docs/getting-started#updating)
 
@@ -169,46 +224,10 @@ If Spotify already updated, restore desktop version **1.3.9.2055** and block upd
 
 To reapply a manual installation, run `spicetify apply` after blocking updates and closing Spotify.
 
-## Using AURA
+</details>
 
-| Action | Where to find it |
-| --- | --- |
-| Open immersive mode | Press **Ctrl + Alt + A** (Control + Option + A on macOS), or click the record icon in the player bar. The profile menu may also show **AURA · Immersive mode**. |
-| Browse music | Open **Library** and filter by **Albums** or **Playlists**. Select a cover, then a track to play it. **Liked Songs** opens your saved tracks. |
-| Go back | **Esc** returns one level at a time. **Now playing** brings back the record. **Exit** takes you straight to Spotify. |
-| Toggle the floating panels | Use the disc icon in the navigation bar, **AURA · Floating panels** in the profile menu, or **Settings → Floating panels** in immersive mode. |
-| Change the background | Open **Settings** in immersive mode to choose an image or switch back to album artwork. |
-| Make the glass more transparent | Go to **Settings → Scene and color → Panel transparency**. The slider applies to the desktop layout and immersive mode. |
-| Show lyrics | Select **Lyrics** in the side menu. Use **−** and **+** in the lyrics panel to adjust the current track in 0.1-second steps. Select the value to restore the default delay. |
-| Reduce animations | Open **Settings → Reduce motion**. AURA also respects your system's reduced-motion preference. |
-
-AURA reads Spotify's language when it opens. The interface is available in English, Portuguese, and Turkish, with English used for other Spotify languages.
-
-In narrow or short windows, AURA keeps the wallpaper and panel styling using Spotify's compact layout. Maximize the window to get the angled panels and floating navigation.
-
-AURA prioritizes synchronized Spotify lyrics for the track playing. When it falls back to LRCLIB, it uses the track title, artist, album, and duration to find the right version. Playback position drives the highlighting when timing data is available. You can shift the lyrics up to five seconds in either direction. [LRCLIB API](https://lrclib.net/docs)
-
-## Updating
-
-For Marketplace installs, use **Installed** to apply updates when they become available.
-
-For a manual install on Windows, back up your current files, then update `Themes\AURA\user.css`, `Extensions\aura.js`, and the `aura-lyrics` and `aura-native` modules under `Extensions\node_modules` in your Spicetify data folder. Run `spicetify apply` to load the update. [Spicetify JavaScript modules](https://spicetify.app/docs/development/js-modules)
-
-## Restoring your previous setup
-
-For Marketplace installs, remove AURA under **Installed**.
-
-For a manual install on Windows, set `$auraBackup` to the path printed during installation.
-
-```powershell
-Copy-Item -LiteralPath $auraBackup -Destination (spicetify -c).Trim() -Force -ErrorAction Stop
-```
-
-Run `spicetify apply` to reload your previous customizations. If you were using the original Spotify client before installing AURA, run `spicetify restore`. [Spicetify restore command](https://spicetify.app/docs/cli/commands#restore)
-
-To allow future Spotify updates, run `.\Windows\Atualizacoes-AURA.ps1 unblock`.
-
-## Development
+<details>
+<summary><strong>Development · Project structure and local tests</strong></summary>
 
 | Folder | Contents |
 | --- | --- |
@@ -230,6 +249,8 @@ npm run test:marketplace
 ```
 
 In Spotify, change tracks and check the record, queue, and lyrics. Pick a local image and switch back to the album cover. See the [Portuguese decision log](docs/DECISOES.md).
+
+</details>
 
 ## Credits
 

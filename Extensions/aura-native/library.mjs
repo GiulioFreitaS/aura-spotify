@@ -118,7 +118,12 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, curre
   }
 
   async function playTrack(context, uri, uid) {
-    if (context.kind === "favorites") return player.playUri(uri);
+    if (context.kind === "favorites") {
+      // Let Spotify continue through the full collection, even across catalog pages.
+      return player.playUri("spotify:collection:tracks",
+        { featureIdentifier: "your_library", referrerIdentifier: "your_library" },
+        { skipTo: { uri }, useListPlatformPlay: true, fallbackToItemUriMatch: true });
+    }
     const skipTo = uid ? { uri, uid } : { uri };
     await player.playUri(context.uri, { featureIdentifier: context.kind, referrerIdentifier: "other" }, { skipTo });
   }

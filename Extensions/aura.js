@@ -27,6 +27,10 @@
 
   const MESSAGES = {
     settings: ["Ajustes", "Settings", "Ayarlar"],
+    cinema: ["Modo cinema", "Cinema mode", "Sinema modu"],
+    vinyl: ["Voltar ao vinil", "Back to vinyl", "Plağa dön"],
+    loadingVideo: ["Abrindo videoclipe…", "Opening music video…", "Video klip açılıyor…"],
+    videoError: ["O Spotify não conseguiu abrir o clipe. Tente novamente.", "Spotify couldn't open the music video. Try again.", "Spotify video klibi açamadı. Tekrar deneyin."],
     exit: ["Sair", "Exit", "Çık"],
     exitImmersive: ["Sair do modo imersivo", "Exit immersive mode", "Sürükleyici moddan çık"],
     searchSpotify: ["Buscar no Spotify", "Search Spotify", "Spotify'da ara"],
@@ -145,7 +149,7 @@
     </div>
     <div class="aura-shell" data-aura="shell">
       <header class="aura-header">
-        <span class="aura-wordmark">AURA</span>
+        <span class="aura-wordmark">AURA<span class="aura-cinema-label">${text.cinema}</span></span>
         <div class="aura-header-actions aura-chrome">
           <button type="button" data-aura="settingsButton" aria-controls="aura-settings" aria-expanded="false"><span class="aura-icon" data-icon="settings" aria-hidden="true"></span>${text.settings}</button>
           <button type="button" data-aura="exit" class="aura-exit" aria-label="${text.exitImmersive}">${text.exit} <kbd aria-hidden="true">Esc</kbd></button>
@@ -182,6 +186,24 @@
               <h1 id="aura-title" class="aura-title" data-aura="title" tabindex="-1" autofocus aria-live="polite"></h1>
               <p class="aura-artist" data-aura="artist" hidden></p>
               <p class="aura-album" data-aura="album" hidden></p>
+              <button type="button" class="aura-cinema-open" data-aura="cinemaOpen" aria-controls="aura-cinema" hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path fill="currentColor" stroke="none" d="M10 8v8l6-4z"/></svg>
+                ${text.cinema}
+              </button>
+              <p class="aura-cinema-error" data-aura="cinemaError" role="status" hidden>${text.videoError}</p>
+            </div>
+          </div>
+          <div id="aura-cinema" data-aura="cinema" hidden>
+            <div class="aura-screen" data-aura="screen">
+              <span data-aura="videoStatus" role="status">${text.loadingVideo}</span>
+            </div>
+            <div class="aura-cinema-bar" data-aura="cinemaBar">
+              <div class="aura-cinema-info">
+                <strong id="aura-cinema-title" data-aura="cinemaTitle" dir="auto"></strong>
+                <span data-aura="cinemaArtist" dir="auto"></span>
+              </div>
+              <button type="button" data-aura="cinemaLyrics" aria-controls="aura-lyrics" aria-expanded="false"><span class="aura-icon" data-icon="lyrics" aria-hidden="true"></span>${text.lyrics}</button>
+              <button type="button" data-aura="cinemaBack"><span class="aura-icon" data-icon="album" aria-hidden="true"></span>${text.vinyl}</button>
             </div>
           </div>
           <div class="aura-catalog" data-aura="catalog" hidden>
@@ -520,6 +542,7 @@
       : /^tr(?:[-_]|$)/i.test(locale) ? ["tr-TR", 2] : ["en", 1];
     const text = Object.fromEntries(Object.entries(MESSAGES).map(([key, values]) => [key, values[column]]));
     const immersiveLabel = "AURA · " + text.immersiveMode;
+    const settingsLabel = "AURA · " + text.settings;
     const offsetFormat = new Intl.NumberFormat(lang, { maximumFractionDigits: 1, signDisplay: "exceptZero" });
     const player = spicetify.Player;
     const readPlayerState = () => spicetify.Platform.PlayerAPI?.getState?.() ?? player.data;
@@ -537,6 +560,10 @@
       (node) => [node.dataset.aura, node],
     ));
     const icons = spicetify.SVGIcons;
+    const settingsIcon = icons?.settings ? "settings" :
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M10 2h4l.6 2.4 2.7 1.5 2.4-.7 2 3.5-1.8 1.8v3l1.8 1.8-2 3.5-2.4-.7-2.7 1.5L14 22h-4l-.6-2.4-2.7-1.5-2.4.7-2-3.5 1.8-1.8v-3L2.3 8.7l2-3.5 2.4.7 2.7-1.5Z"/>' +
+      '<circle cx="12" cy="12" r="3.5"/></svg>';
     const iconFallbacks = {
       album: "◉", heart: "♡", "heart-active": "♥", library: "▥", lyrics: "♫", play: "▶", pause: "Ⅱ",
       queue: "≡", repeat: "↻", "repeat-once": "↻¹", search: "⌕", settings: "⚙", shuffle: "⤨",
@@ -590,8 +617,12 @@
     let imageRequest = 0;
     let playbarButton;
     let profileItem;
+    let settingsButton;
+    let settingsItem;
     let nativeLayout;
     let immersiveMotion;
+    let cinema;
+    let lyricsBeforeCinema;
     let catalog;
     let catalogMode;
 
@@ -603,7 +634,7 @@
     function showControls() {
       clearTimeout(idleTimer);
       dialog.removeAttribute("data-idle");
-      if (prefs.autoHide && dialog.open && playing && !document.hidden && ui.settings.hidden && !catalogMode && !drag) {
+      if ((prefs.autoHide || !ui.cinema.hidden) && dialog.open && playing && !document.hidden && ui.settings.hidden && !catalogMode && !drag) {
         idleTimer = setTimeout(() => dialog.setAttribute("data-idle", ""), IDLE_DELAY);
       }
     }
@@ -643,7 +674,7 @@
     function onLyricsCue() {
       if (!playing || !dialog.open || document.hidden || ui.lyrics.hidden || drag?.slider === ui.seek) return;
       const state = readPlayerState();
-      if (trackFromState(state)?.uri === lyricsTrack?.uri) {
+      if (trackFromState(state)?.uri === current?.uri) {
         syncLyricsTime(playbackPosition(state), state?.speed);
       }
     }
@@ -673,11 +704,16 @@
       paintRange(ui.volume, value, value + "%");
     }
 
+    function immersiveActive() {
+      return dialog.open && !dialog.hasAttribute("data-settings-only");
+    }
+
     function syncProgress(forceExtras = false) {
-      if (!dialog.open || document.hidden) return;
+      if (!immersiveActive() || document.hidden) return;
       const state = readPlayerState();
       const track = trackFromState(state);
       if (track !== current) syncTrack(track);
+      cinema?.sync(state);
       syncPlayback(state);
       if (drag?.slider !== ui.seek) paintProgress(playbackPosition(state), state?.speed);
       if (drag?.slider !== ui.volume) paintVolume(player.getVolume());
@@ -831,7 +867,7 @@
     }
 
     function syncQueue(state) {
-      if (!dialog.open || document.hidden || ui.queue.hidden) return;
+      if (!immersiveActive() || document.hidden || ui.queue.hidden) return;
       const queue = readQueue(spicetify, state ?? readPlayerState());
       const manual = queueTracks(queue?.manual ?? []);
       const next = queueTracks(queue?.next ?? []);
@@ -905,11 +941,14 @@
 
     function syncTrack(track) {
       const changedTrack = current?.uri !== track?.uri;
-      const animateTrack = Boolean(changedTrack && current && track && ui.settings.hidden);
+      const animateTrack = Boolean(changedTrack && current && track && ui.settings.hidden && ui.cinema.hidden);
       current = track;
       const { title, artist, album, artwork, primaryArtist } = trackDetails(current, text);
-      lyricsTrack = current ? { uri: current.uri, title: current.name || current.metadata?.title || "", artist, primaryArtist, album } : null;
+      const audioUri = current?.mediaType === "video" && current.metadata?.["save_track.uri"];
+      lyricsTrack = current ? { uri: TRACK_URI.test(audioUri) ? audioUri : current.uri, title: current.name || current.metadata?.title || "", artist, primaryArtist, album } : null;
       updateText(ui.title, title);
+      updateText(ui.cinemaTitle, title);
+      updateText(ui.cinemaArtist, artist);
       updateText(ui.dockTitle, current ? title : text.noTrack);
       updateText(ui.artist, artist);
       updateText(ui.dockArtist, artist);
@@ -948,7 +987,7 @@
 
     function observePlayer() {
       syncClock();
-      const shouldListen = dialog.open && !document.hidden;
+      const shouldListen = immersiveActive() && !document.hidden;
       if (shouldListen === listening) return;
       listening = shouldListen;
       for (const type of playerEvents) {
@@ -978,7 +1017,7 @@
     function syncClock() {
       clearTimeout(clockTimer);
       ui.clock.hidden = !prefs.showClock;
-      if (!dialog.open || document.hidden || ui.clock.hidden) return;
+      if (!immersiveActive() || document.hidden || ui.clock.hidden) return;
       const date = new Date();
       updateText(ui.clockTime, timeFormat.format(date));
       updateText(ui.clockDate, dateFormat.format(date));
@@ -1023,14 +1062,15 @@
 
     function syncPanels() {
       const queueWasHidden = ui.queue.hidden;
-      const below = prefs.lyricsPosition === "below";
+      const below = ui.cinema.hidden && prefs.lyricsPosition === "below";
       const parent = below ? ui.scene : ui.side;
       if (ui.lyrics.parentElement !== parent) parent.append(ui.lyrics);
       const sideLyrics = !below && !ui.lyrics.hidden;
-      ui.queue.hidden = sideLyrics || !prefs.showQueue;
+      ui.queue.hidden = !ui.cinema.hidden || sideLyrics || !prefs.showQueue;
       ui.side.hidden = ui.queue.hidden && !sideLyrics;
       dialog.toggleAttribute("data-no-side", ui.side.hidden);
       dialog.toggleAttribute("data-side-lyrics", sideLyrics);
+      if (!ui.cinema.hidden) cinema?.reposition();
       if (queueWasHidden && !ui.queue.hidden) syncQueue();
     }
 
@@ -1074,10 +1114,10 @@
         ui.settingStatus.textContent = text.saveError;
       }
       syncSettings();
-      syncBackground();
+      if (immersiveActive()) syncBackground();
       nativeLayout?.refresh();
       showControls();
-      if (dialog.open) syncProgress(true);
+      syncProgress(true);
     }
 
     function hideCatalog() {
@@ -1128,11 +1168,35 @@
       if (stacked.matches) ui.scene.scrollIntoView({ block: "nearest" });
     }
 
+    function setCinemaView(open) {
+      immersiveMotion?.clear();
+      resetParallax();
+      if (open) lyricsBeforeCinema = !ui.lyrics.hidden;
+      dialog.toggleAttribute("data-cinema", open);
+      ui.cinema.hidden = !open;
+      ui.hero.hidden = open;
+      ui.settingsButton.hidden = open;
+      ui.scene.setAttribute("aria-labelledby", open ? "aura-cinema-title" : "aura-title");
+      const lyrics = open || lyricsBeforeCinema;
+      if (lyrics === ui.lyrics.hidden) toggleLyrics();
+      else syncPanels();
+      if (!dialog.open) return;
+      showControls();
+      if (open) {
+        ui.cinemaBack.focus({ preventScroll: true });
+        immersiveMotion?.reveal(ui.cinemaBar, { y: 12, duration: 420 });
+      } else {
+        (ui.cinemaOpen.hidden ? ui.title : ui.cinemaOpen).focus({ preventScroll: true });
+        immersiveMotion?.reveal(ui.hero, { y: 10, zoom: .97 });
+      }
+    }
+
     function toggleLyrics() {
       hideCatalog();
       const open = ui.lyrics.hidden;
       ui.lyrics.hidden = !open;
       ui.lyricsButton.setAttribute("aria-expanded", String(open));
+      ui.cinemaLyrics.setAttribute("aria-expanded", String(open));
       ui.now.setAttribute("aria-pressed", String(!open));
       syncPanels();
       showControls();
@@ -1142,8 +1206,9 @@
         if (!ui.queue.hidden && prefs.lyricsPosition === "side") immersiveMotion?.reveal(ui.queue, { x: -9 });
         return;
       }
-      immersiveMotion?.reveal(ui.lyrics, prefs.lyricsPosition === "below" ? { y: 8 } : { x: 9 });
-      if (stacked.matches || prefs.lyricsPosition === "below") ui.lyrics.scrollIntoView({ block: "nearest" });
+      const below = ui.cinema.hidden && prefs.lyricsPosition === "below";
+      immersiveMotion?.reveal(ui.lyrics, below ? { y: 8 } : { x: 9 });
+      if (ui.cinema.hidden && (stacked.matches || below)) ui.lyrics.scrollIntoView({ block: "nearest" });
       if (lyricsView) {
         paintProgress();
         return;
@@ -1162,15 +1227,27 @@
       });
     }
 
+    function themeReady() {
+      if (getComputedStyle(dialog).getPropertyValue("--aura-theme").trim() === "1") return true;
+      spicetify.showNotification(text.themeRequired, true);
+      return false;
+    }
+
     function openSettings() {
+      const fromDesktop = !dialog.open;
+      if (!ui.settings.hidden || (fromDesktop && !themeReady())) return;
       immersiveMotion?.clear();
       syncSettings();
       ui.settingStatus.textContent = "";
+      dialog.toggleAttribute("data-settings-only", fromDesktop);
+      ui.settings.querySelector("h2").textContent = fromDesktop ? settingsLabel : text.settings;
       ui.settings.hidden = false;
       ui.settingsButton.setAttribute("aria-expanded", "true");
       dialog.setAttribute("aria-labelledby", "aura-settings-title");
       ui.shell.inert = true;
       resetParallax();
+      if (fromDesktop) dialog.showModal();
+      ui.settings.scrollTop = 0;
       ui.settingsBack.focus();
       immersiveMotion?.reveal(ui.settings.firstElementChild, { y: 7 });
       showControls();
@@ -1181,6 +1258,7 @@
       ui.chooseImage.disabled = false;
       ui.settings.hidden = true;
       ui.settingsButton.setAttribute("aria-expanded", "false");
+      dialog.removeAttribute("data-settings-only");
       dialog.removeAttribute("aria-labelledby");
       ui.shell.inert = false;
       if (restoreFocus) ui.settingsButton.focus();
@@ -1189,6 +1267,8 @@
 
     function closeView() {
       if (dialog.open) dialog.close();
+      cinema?.leave();
+      ui.cinemaError.hidden = true;
       immersiveMotion?.clear();
       hideCatalog();
       if (!ui.lyrics.hidden) toggleLyrics();
@@ -1213,10 +1293,7 @@
         closeView();
         return;
       }
-      if (getComputedStyle(dialog).getPropertyValue("--aura-theme").trim() !== "1") {
-        spicetify.showNotification(text.themeRequired, true);
-        return;
-      }
+      if (!themeReady()) return;
       dialog.showModal();
       observePlayer();
       immersiveMotion?.reveal(ui.record, { zoom: .9, opacity: .12, duration: 860 });
@@ -1226,7 +1303,9 @@
     }
 
     function dismissView() {
-      if (!ui.settings.hidden) closeSettings(true);
+      if (dialog.hasAttribute("data-settings-only")) closeView();
+      else if (!ui.settings.hidden) closeSettings(true);
+      else if (!ui.cinema.hidden) cinema.leave();
       else if (catalogMode && catalog) catalog.back();
       else if (catalogMode) hideCatalog();
       else closeView();
@@ -1305,7 +1384,8 @@
 
     ui.settingsButton.addEventListener("click", openSettings, eventOptions);
     ui.lyricsButton.addEventListener("click", toggleLyrics, eventOptions);
-    ui.settingsBack.addEventListener("click", () => closeSettings(true), eventOptions);
+    ui.cinemaLyrics.addEventListener("click", toggleLyrics, eventOptions);
+    ui.settingsBack.addEventListener("click", dismissView, eventOptions);
     ui.exit.addEventListener("click", closeView, eventOptions);
     ui.now.addEventListener("click", () => {
       hideCatalog();
@@ -1423,6 +1503,19 @@
     document.addEventListener("visibilitychange", observePlayer, eventOptions);
 
     try {
+      if (spicetify.Topbar?.Button) {
+        settingsButton = new spicetify.Topbar.Button(settingsLabel, settingsIcon, openSettings);
+        settingsButton.element?.querySelector("button")?.setAttribute("aria-haspopup", "dialog");
+      }
+    } catch { /* The profile menu can also open settings. */ }
+    try {
+      if (spicetify.Menu?.Item) {
+        settingsItem = new spicetify.Menu.Item(settingsLabel, false, openSettings, settingsIcon);
+        settingsItem.register();
+      }
+    } catch { /* The top bar works independently of the profile menu. */ }
+
+    try {
       if (spicetify.Playbar?.Button) playbarButton = new spicetify.Playbar.Button(immersiveLabel, "album", toggleView, false, false, true);
     } catch (error) {
       console.warn("[AURA] Botão da barra indisponível.", error);
@@ -1436,6 +1529,15 @@
       } catch { /* O atalho de teclado também abre o modo imersivo. */ }
     }, playbarButton ? 2000 : 0);
     syncSettings();
+    import("./node_modules/aura-native/cinema.mjs").then(({ createCinema }) => {
+      if (lifetime.signal.aborted) return;
+      cinema = createCinema({
+        dialog, ui, player: spicetify.Platform.PlayerAPI ?? player.origin,
+        connect: spicetify.Platform.ConnectAPI,
+        readState: readPlayerState, setView: setCinemaView, signal: lifetime.signal,
+      });
+      if (immersiveActive()) cinema.sync(readPlayerState());
+    }).catch((error) => console.warn("[AURA] Cinema unavailable.", error));
     import("./node_modules/aura-native/motion.mjs").then(({ createMotion }) => {
       if (lifetime.signal.aborted) return;
       immersiveMotion = createMotion({
@@ -1470,6 +1572,8 @@
       clearTimeout(fallbackTimer);
       playbarButton?.deregister();
       profileItem?.deregister();
+      settingsButton?.deregister?.();
+      settingsItem?.deregister?.();
       dialog.remove();
     }, { once: true });
   }

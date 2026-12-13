@@ -1,61 +1,113 @@
-# AURA
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/aura.png">
+  <img src="docs/media/aura.gif" alt="AURA for Spicetify" width="100%">
+</picture>
 
 [English](README.md) · [Português](README.pt-BR.md) · **Türkçe**
 
-**Windows, Linux ve macOS'taki Spotify masaüstü uygulaması için bir Spicetify teması ve eklentisi.** AURA; kitaplığı, gezinme alanını ve “Şimdi Çalıyor” panelini ayrı yüzen yüzeylere yerleştirir. Sürükleyici modda albüm kapağı dönen bir plağa dönüşür.
+**Spotify masaüstü için bir pikap. Oynatıcıdan çıkmadan albüm seç, şarkı sözlerini takip et ve klip izle.**
 
-[Tanıtım](#tanıtım) · [Kurulum](#kurulum) · [Spotify güncellemeleri](#spotify-güncellemeleri) · [Kullanım](#kullanım) · [Geliştirme](#geliştirme)
+[Kurulum](#kurulum) · [Sinema modu](#sinema-modu) · [Kontroller](#kullanım) · [Galeri](#tanıtım) · [Güncelleme](#güncelleme) · [Yenilikler (EN)](CHANGELOG.md)
 
-**[12 Aralık güncellemesi · Sürükleyici modda kitaplığın](CHANGELOG.md)** · Çalma sırasını görmeye devam ederken albümlerine, çalma listelerine ve beğendiğin şarkılara göz at.
-
-## Tanıtım
-
-### Sürükleyici mod ve çalma sırası
-
-![Plak, çalma sırası ve yüzen kontrollerle AURA'nın sürükleyici modu](docs/media/aura-imersivo.png)
-
-### Kitaplık ve kapak görselleri
-
-![Sürükleyici modda açık bir çalma listesi, başlığın arkasında kapak görseli ve sağda çalma sırası](docs/media/aura-banner.jpg)
-
-### Masaüstü düzeni
-
-![Üstte gezinme çubuğu, altta yüzen oynatıcı ve üç yüzen panelle düzenlenmiş Spotify](docs/media/aura-paineis.png)
-
-### Sürükleyici modda şarkı sözleri
-
-![Plağın yanındaki yan panelde şarkı sözleri](docs/media/aura-letras.png)
-
-Önizlemelerde örnek parçalar ve özel bir duvar kâğıdı kullanılmıştır. Kapaklar NASA, ESA, CSA ve STScI'nin [Webb’in Kozmik Uçurumlar görüntüsünden](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/) uyarlanmıştır.
-
-## Özellikler
-
-### Masaüstü düzeni
-
-- Kitaplık, gezinme ve çalan parça için **perspektifli üç yüzen panel**, ayrıca yüzen bir gezinme çubuğu ve oynatıcı.
-- Panel kenarlarında, gezinme çubuğunda ve oynatıcıda **albüme göre ışıklandırma**. Işık, çalan parçayla birlikte değişir ve özel duvar kâğıdıyla da çalışır.
-- **Sayfalarda, menülerde, kartlarda ve kontrollerde animasyonlar.** Bir karttan parça başlattığında kapağı “Şimdi Çalıyor” paneline veya oynatıcı çubuğuna doğru ilerler. Bir albüm veya çalma listesi açtığında kapak başlığa doğru büyür. Geri döndüğünde kaynak kart görünüyorsa kapak o karta döner.
-- **Özelleştirilebilir duvar kâğıdı.** AURA varsayılan olarak albüm kapağını kullanır. Sistem duvar kâğıdınla eşleştirmek için sürükleyici modun ayarlarından görsel dosyasını seç. Aynı arka plan, yüzen panellerin arkasındaki alanı da doldurur.
-
-### Sürükleyici mod
-
-- **Kitaplığın** kaydettiğin albümleri ve çalma listelerini kapaklarıyla gösterir. Parçaları görmek için bir kapak seç veya doğrudan **Beğenilen Şarkılar** bölümünü aç.
-- **Albüm kapaklı dönen plak**, özelleştirilebilir arka plan, isteğe bağlı saat ve oynatma, ses, parçada konum, karışık çalma, tekrar ve beğenme kontrolleri.
-- Elle sıraya eklenen parçaları albüm veya çalma listesindeki sonraki parçaların üstünde gösteren **etkileşimli çalma sırası**. Bir parçaya geçmek için onu seç.
-- **Yan panelde veya plağın altında şarkı sözleri**; parçaya göre kelime kelime eşzamanlı, satır satır eşzamanlı veya düz metin. [LRCLIB](https://lrclib.net/docs)
-- Panel saydamlığı, renk, duvar kâğıdı, klavye kısayolu, karartma, plak boyutu ve 3B derinlik için **kaydedilen ayarlar**. **Hareketi azalt** seçeneği masaüstü düzeni için de geçerlidir.
+![24Hrs çalarken AURA plağı, çalma sırası ve oynatma kontrolleri](docs/media/2026-12-13/vinyl.png)
 
 ## Kurulum
 
-### Marketplace üzerinden
+Windows · macOS · Linux
 
-1. Resmî kılavuzu izleyerek Spicetify ve Marketplace'i kur.
-2. Spotify'da **Marketplace → Themes** bölümünü aç ve **AURA** diye ara.
-3. Temayı kur; istenirse Spotify'ı yeniden başlat. AURA; sürükleyici oynatıcıyı, çalma sırasını ve şarkı sözlerini temayla birlikte yükler.
+1. Spotify masaüstü için [Spicetify ve Marketplace](https://spicetify.app/docs/getting-started/) kurulumunu tamamla.
+2. **Marketplace → Themes** bölümünde **GiulioFreitaS** tarafından geliştirilen **AURA** temasını bul. Temayı yükle ve oynatıcı ile ayarlar için JavaScript dosyasına izin ver.
+3. Bir şarkı çal. **Oynatma çubuğundaki plak** simgesine tıkla veya **Ctrl + Alt + A** (Mac'te **Control + Option + A**) tuşlarına bas.
 
-[Spicetify ve Marketplace kurulumu](https://spicetify.app/docs/getting-started)
+Üst çubuktaki **dişli** AURA ayarlarını açar. Yanındaki **plak** yüzen panelleri açıp kapatır.
 
-### Uyumluluk
+<details>
+<summary><strong>Marketplace current_theme ayarını marketplace olarak değiştirmemi istiyor</strong></summary>
+
+Temayı Marketplace üzerinden yönetmek istiyorsan aşağıdaki komutları terminalde çalıştırıp Themes sekmesini yeniden aç. Bu işlem elle seçtiğin temayı değiştirir.
+
+```sh
+spicetify config current_theme marketplace
+spicetify apply
+```
+
+[Spicetify CLI](https://spicetify.app/docs/cli/commands)
+
+</details>
+
+## Sinema modu
+
+Şarkıyı **bu bilgisayarda** çal. Spotify bir klip sunuyorsa şarkı adının altındaki **Sinema modu** düğmesine tıkla. Plağın yerini video alır ve arka plan kararır.
+
+| Oynatıcı | İşlev |
+| --- | --- |
+| **Şarkı sözleri** | Daha geniş bir görüntü için sözleri gizle veya videonun yanına geri getir. |
+| **Fareyi hareket ettir** | Gizlenen oynatma kontrollerini geri getir. |
+| **Plağa dön** veya **Esc** | Plağa ve önceki şarkı sözü düzenine geri dön. |
+
+**Düğme görünmüyor mu?** Spotify'ın bu cihazda şarkı için video seçeneği sunduğunu kontrol et. Canvas döngüleri, görüntülü podcast'ler ve Spotify Connect ile telefonda çalan parçalar sinema modunu açmaz. Şarkı sözü zamanlaması parçaya bağlıdır.
+
+## Kullanım
+
+| İşlem | Nerede bulunur? |
+| --- | --- |
+| Arka planı değiştirme | **Ayarlar → Sahne ve renk → Görsel seç**. Eski haline dönmek için **Albüm kapağını kullan**. |
+| Saydamlığı artırma | **Panel saydamlığı** iki görünümü de değiştirir. |
+| Albüm veya çalma listesi seçme | **Kitaplığın → Albümler / Çalma listeleri**. Bir kapak ve ardından bir parça seç. |
+| Beğenilen parçaları çalma | **Beğenilen Şarkılar** içinde bir parça seç. Spotify koleksiyondaki çalma sırasını kullanır. |
+| İleri atlama | **Sıradakiler** bölümünden bir parça seç. Elle eklenen parçalar en üstte yer alır. |
+| Şarkı sözlerini ayarlama | **Şarkı sözleri** altında **− / +** ile 0,1 saniyelik adımlarla ayarla. Sıfırlamak için değere tıkla. |
+| Animasyonları azaltma | **Ayarlar → Hareketi azalt** seçeneğini aç. AURA sistem ayarlarını da kullanır. |
+| Geri dönme | **Esc** bir adım geri götürür. **Şimdi çalıyor** plağa döner. **Çık** sürükleyici modu kapatır. |
+
+<details>
+<summary><strong>Pencere boyutu, diller ve şarkı sözü kaynakları</strong></summary>
+
+Küçük pencerelerde AURA, duvar kâğıdını ve cam görünümünü korur. Açılı paneller ve yüzen gezinme çubuğu için pencereyi büyüt. AURA, Spotify'ın diline göre Türkçe, İngilizce veya Portekizce açılır. Diğer dillerde İngilizce kullanır.
+
+AURA önce Spotify'daki eşzamanlı şarkı sözlerini arar. [LRCLIB](https://lrclib.net/docs) sorgusu için parça adı, sanatçı, albüm ve süreyi gönderir. Parçaya göre kelime veya satır zamanlaması, düz metin veya hiç söz olmayabilir. Zamanlamayı parça başına beş saniyeye kadar iki yönde ayarlayabilirsin.
+
+</details>
+
+## Tanıtım
+
+Tam boyutta görmek için bir ekran görüntüsüne tıkla.
+
+| Yüzen paneller | Masaüstünde Beğenilen Şarkılar |
+| :---: | :---: |
+| [![Yüzen paneller](docs/media/2026-12-13/desktop.png)](docs/media/2026-12-13/desktop.png) | [![Masaüstünde Beğenilen Şarkılar](docs/media/2026-12-13/liked-songs.png)](docs/media/2026-12-13/liked-songs.png) |
+| **Sürükleyici modda kitaplık** | **Albüm kapağı ve parçalar** |
+| [![Sürükleyici modda kitaplık](docs/media/2026-12-13/library.png)](docs/media/2026-12-13/library.png) | [![Albüm kapağı ve parçalar](docs/media/2026-12-13/album.png)](docs/media/2026-12-13/album.png) |
+
+[![Eşzamanlı şarkı sözleri](docs/media/2026-12-13/lyrics.png)](docs/media/2026-12-13/lyrics.png)
+
+## Güncelleme
+
+**Marketplace → Installed** bölümünden AURA güncellemesini gördüğünde yükle ve Spotify'ı yeniden aç. Spotify güncellendiyse önce [Spicetify uyumluluğunu](https://github.com/spicetify/cli/releases) kontrol et.
+
+Windows'ta elle yapılan bir kurulum için önce mevcut dosyalarını yedekle. Ardından Spicetify veri klasöründeki `Themes\AURA\user.css` ve `Extensions\aura.js` dosyalarını, ayrıca `Extensions\node_modules` altındaki `aura-lyrics` ve `aura-native` modüllerini güncelle. Güncellemeyi yüklemek için `spicetify apply` komutunu çalıştır. [Spicetify JavaScript modülleri](https://spicetify.app/docs/development/js-modules)
+
+<details>
+<summary><strong>Önceki kuruluma dönme</strong></summary>
+
+Marketplace kurulumlarında AURA'yı **Installed** bölümünden kaldır.
+
+Windows'ta elle yapılan kurulum için `$auraBackup` değişkenine kurulum sırasında yazdırılan yolu ata.
+
+```powershell
+Copy-Item -LiteralPath $auraBackup -Destination (spicetify -c).Trim() -Force -ErrorAction Stop
+```
+
+Önceki özelleştirmelerini yeniden yüklemek için `spicetify apply` komutunu çalıştır. AURA'yı kurmadan önce özgün Spotify istemcisini kullanıyorsan `spicetify restore` komutunu çalıştır. [Spicetify restore komutu](https://spicetify.app/docs/cli/commands#restore)
+
+İleride gelecek Spotify güncellemelerine izin vermek için `.\Windows\Atualizacoes-AURA.ps1 unblock` komutunu çalıştır.
+
+</details>
+
+## Gelişmiş ayarlar
+
+<details>
+<summary><strong>Referans sürüm, uyumluluk ve testler</strong></summary>
 
 | Platform | Spicetify 2.46.7'nin desteklediği Spotify sürümleri |
 | --- | --- |
@@ -65,7 +117,10 @@
 
 AURA'nın Spotify masaüstü uygulamasındaki test referansı **Windows'ta 1.3.9.2055** sürümüdür. Depodaki testler paketi ve arayüzü Windows, Linux ve macOS üzerinde Chromium ile sınar. [Spicetify 2.46.7 sürüm notları](https://github.com/spicetify/cli/releases/tag/v2.46.7)
 
-### Windows'ta elle kurulum
+</details>
+
+<details>
+<summary><strong>Windows'ta elle kurulum</strong></summary>
 
 #### 1. Spotify'ı hazırla ve AURA'yı indir
 
@@ -91,9 +146,6 @@ spicetify backup
 #### 2. AURA'yı etkinleştir
 
 Aşağıdaki bloğu proje klasöründe çalıştır. Blok, önceki yapılandırmanı tarihli bir dosyaya kaydeder. Daha sonra geri yükleyebilmek için ekrana yazdırılan yolu sakla.
-
-<details>
-<summary>Kurulum komutlarını göster</summary>
 
 ```powershell
 $auraData = (spicetify path userdata).Trim()
@@ -141,7 +193,10 @@ if ($LASTEXITCODE -ne 0) { throw 'AURA, Spotify''a uygulanamadı.' }
 
 </details>
 
-## Spotify güncellemeleri
+<details>
+<summary><strong>Spicetify'ı tekrar uygulama veya Windows'ta Spotify güncellemelerini yönetme</strong></summary>
+
+### Spotify güncellemeleri
 
 Spotify güncellendikten sonra sürüm uyumluluğunu kontrol et ve Spicetify'ı yeniden uygula. [Spicetify güncellemeleri](https://spicetify.app/docs/getting-started#updating)
 
@@ -171,46 +226,10 @@ Spotify güncellendiyse masaüstü **1.3.9.2055** sürümünü geri yükle ve is
 
 Elle yapılan bir kurulumu yeniden uygulamak için güncellemeleri engelleyip Spotify'ı kapattıktan sonra `spicetify apply` komutunu çalıştır.
 
-## Kullanım
+</details>
 
-| İşlem | Nerede bulunur? |
-| --- | --- |
-| Sürükleyici modu açma | **Ctrl + Alt + A** (macOS'ta Control + Option + A) tuşlarına bas veya oynatıcı çubuğundaki plak simgesine tıkla. Profil menüsünde **AURA · Sürükleyici mod** seçeneği de görünebilir. |
-| Müzik seçme | **Kitaplığın** bölümünde **Albümler** veya **Çalma listeleri** filtresini seç. Çalmak için kapağa, ardından parçaya tıkla. |
-| Geri dönme | **Esc** bir adım geri götürür. **Şimdi çalıyor** plağa, **Çık** ise doğrudan Spotify'a döndürür. |
-| Yüzen panelleri açıp kapatma | Gezinme çubuğundaki AURA simgesini veya profil menüsündeki **AURA · Yüzen paneller** seçeneğini kullan. |
-| Arka planı değiştirme | Görsel seçmek veya albüm kapağına dönmek için sürükleyici modda **Ayarlar** bölümünü aç. |
-| Panelleri daha saydam yapma | **Ayarlar → Sahne ve renk → Panel saydamlığı**. Ayar masaüstü düzeni ve sürükleyici mod için geçerlidir. |
-| Şarkı sözlerini gösterme | Yan menüden **Şarkı sözleri** seçeneğini kullan. Geçerli parçanın zamanlamasını 0,1 saniyelik adımlarla ayarlamak için **−** ve **+** düğmelerine bas. Varsayılan gecikmeye dönmek için değeri seç. |
-| Animasyonları azaltma | **Ayarlar → Hareketi azalt** seçeneğini aç. AURA, sistemindeki hareketi azaltma tercihine de uyar. |
-
-AURA açılırken Spotify'ın dilini okur. Arayüz Türkçe, İngilizce ve Portekizce olarak kullanılabilir; diğer Spotify dillerinde İngilizce gösterilir.
-
-Dar veya kısa pencerelerde AURA, Spotify'ın kompakt düzeninde duvar kâğıdını ve panel stilini korur. Perspektifli panelleri ve yüzen gezinme çubuğunu görmek için pencereyi büyüt.
-
-AURA, çalan parçanın Spotify'daki eşzamanlı sözlerine öncelik verir. LRCLIB'e başvurduğunda doğru sürümü bulmak için parça adı, sanatçı, albüm ve süre bilgilerini kullanır. Zamanlama verisi varsa vurgulama, oynatma konumuna göre ilerler. Sözleri her iki yönde beş saniyeye kadar kaydırabilirsin. [LRCLIB API](https://lrclib.net/docs)
-
-## Güncelleme
-
-Marketplace kurulumlarında, güncelleme çıktığında **Installed** bölümünden uygula.
-
-Windows'ta elle yapılan bir kurulum için önce mevcut dosyalarını yedekle. Ardından Spicetify veri klasöründeki `Themes\AURA\user.css` ve `Extensions\aura.js` dosyalarını, ayrıca `Extensions\node_modules` altındaki `aura-lyrics` ve `aura-native` modüllerini güncelle. Güncellemeyi yüklemek için `spicetify apply` komutunu çalıştır. [Spicetify JavaScript modülleri](https://spicetify.app/docs/development/js-modules)
-
-## Önceki kuruluma dönme
-
-Marketplace kurulumlarında AURA'yı **Installed** bölümünden kaldır.
-
-Windows'ta elle yapılan kurulum için `$auraBackup` değişkenine kurulum sırasında yazdırılan yolu ata.
-
-```powershell
-Copy-Item -LiteralPath $auraBackup -Destination (spicetify -c).Trim() -Force -ErrorAction Stop
-```
-
-Önceki özelleştirmelerini yeniden yüklemek için `spicetify apply` komutunu çalıştır. AURA'yı kurmadan önce özgün Spotify istemcisini kullanıyorsan `spicetify restore` komutunu çalıştır. [Spicetify restore komutu](https://spicetify.app/docs/cli/commands#restore)
-
-İleride gelecek Spotify güncellemelerine izin vermek için `.\Windows\Atualizacoes-AURA.ps1 unblock` komutunu çalıştır.
-
-## Geliştirme
+<details>
+<summary><strong>Geliştirme · Proje yapısı ve yerel testler</strong></summary>
 
 | Klasör | İçerik |
 | --- | --- |
@@ -232,6 +251,8 @@ npm run test:marketplace
 ```
 
 Spotify'da parça değiştirip plağı, çalma sırasını ve şarkı sözlerini kontrol et. Yerel bir görsel seç, ardından albüm kapağına geri dön. [Portekizce karar günlüğüne](docs/DECISOES.md) de bakabilirsin.
+
+</details>
 
 ## Katkıda bulunanlar ve kaynaklar
 

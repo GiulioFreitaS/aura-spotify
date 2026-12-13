@@ -1,7 +1,7 @@
 {
   "name": "AURA",
-  "description": "Floating glass panels and a vinyl player with your library, liked songs, live queue and lyrics.",
-  "preview": "docs/media/aura-imersivo.png",
+  "description": "Floating glass panels, custom wallpapers and a vinyl player with lyrics, a live queue and Cinema Mode for music videos.",
+  "preview": "docs/media/2026-12-13/vinyl.png",
   "readme": "README.md",
   "usercss": "Themes/AURA/user.css",
   "schemes": "Themes/AURA/color.ini",
@@ -17,6 +17,8 @@
   "tags": [
     "dark",
     "immersive",
-    "vinyl"
+    "vinyl",
+    "lyrics",
+    "cinema"
   ]
 }

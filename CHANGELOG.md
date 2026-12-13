@@ -2,6 +2,17 @@
 
 **English** · [Português](CHANGELOG.pt-BR.md) · [Installation](README.md#installation)
 
+## December 13, 2026 · Cinema Mode
+
+**v2026.12.13** · Play a track on this computer and open immersive mode. If Spotify offers its music video, **Cinema mode** appears under the title. Tracks without a clip keep the vinyl view.
+
+- **Watch with lyrics.** The player uses Spotify's own video and playback clock. Hide the lyrics for a wider frame, then bring them back with one click. **Esc** restores the record and your previous lyrics layout.
+- **Open settings from the desktop.** Use the gear in the top bar or **AURA · Settings** in the profile menu. Wallpaper and glass settings apply across both views.
+- **Keep your place in Liked Songs.** Starting a song from the immersive catalog keeps Spotify in your collection, including across pages. Shuffle and manually queued songs still affect what plays next.
+- **Start without pressing Esc.** AURA leaves the library in the state you chose. The playback progress animation also runs separately from the glass panels to reduce flicker.
+
+[Installation and controls](README.md#installation) · [Screenshots](README.md#gallery)
+
 ## December 12, 2026 · Your library in immersive mode
 
 **v2026.12.12** · Open a playlist, pick a song, and get back to the record. Your queue and playback controls stay within reach the whole time.

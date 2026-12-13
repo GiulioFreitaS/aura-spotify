@@ -96,8 +96,6 @@ export function createNativeLayout({
 
   let panels = {};
   let layoutTimer;
-  let attemptedExpansion = false;
-  let expansionTimer;
   let buttonState;
   let button;
   let menu;
@@ -253,23 +251,12 @@ export function createNativeLayout({
       image.removeAttribute("src");
     }
 
-    if (active && !compact && !attemptedExpansion && !expansionTimer && panels.left?.querySelector(LIBRARY)) {
-      expansionTimer = setTimeout(() => {
-        expansionTimer = undefined;
-        if (!ROOT.hasAttribute("data-aura-native") || ROOT.hasAttribute("data-aura-native-compact")) return;
-        attemptedExpansion = true;
-        const expand = [...(panels.left?.querySelectorAll("button[aria-label]") ?? [])].find((node) =>
-          /^(Abrir Sua Biblioteca|Open Your Library|Expand Your Library|Kitaplığın'ı (?:aç|genişlet))$/i.test(node.getAttribute("aria-label")),
-        );
-        expand?.click();
-      }, 850);
-    }
+    // Spotify's Expand Library action opens a modal. Leave it to the user.
     if (active && panels.left) {
       for (const filter of panels.left.querySelectorAll("[role='option']")) {
         filter.toggleAttribute("data-aura-library-filter", PRIMARY_FILTER.test(filter.textContent.trim()));
       }
     }
-    if (!config.nativeLayout) attemptedExpansion = false;
   }
 
   function schedule() {
@@ -305,7 +292,6 @@ export function createNativeLayout({
   }, options);
   signal.addEventListener("abort", () => {
     clearTimeout(layoutTimer);
-    clearTimeout(expansionTimer);
     cancelAnimationFrame(pageFrame);
     albumTransition.cancel();
     if (typeof unlisten === "function") unlisten();
