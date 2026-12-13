@@ -11,7 +11,7 @@ const wallpaper = await readFile(asset(manifest.preview));
 const albumArt = "https://i.scdn.co/image/aura-test-cover";
 
 test("o manifesto aponta para o tema, a paleta, a prévia e o bundle público", async () => {
-  assert.equal(manifest.name, "AURA");
+  assert.equal(manifest.name, "AURA After Hours");
   assert.equal(manifest.include.length, 1);
   const script = new URL(manifest.include[0]);
   assert.equal(script.protocol, "https:");
@@ -293,11 +293,11 @@ test("os ajustes da barra e do perfil voltam ao Spotify e compartilham os valore
     } };
     globalThis.profile = profile;
   });
-  const button = page.getByRole("button", { name: "AURA · Settings" });
+  const button = page.getByRole("button", { name: "AURA After Hours · Settings" });
   const dialog = page.locator("#aura-immersive");
   const slider = page.getByRole("slider", { name: "Panel transparency" });
   await button.click();
-  await page.getByRole("dialog", { name: "AURA · Settings" }).waitFor();
+  await page.getByRole("dialog", { name: "AURA After Hours · Settings" }).waitFor();
   assert.equal(await page.locator(".aura-shell").isVisible(), false);
   assert.equal(await page.locator(".aura-background").isVisible(), false);
   assert.equal(await dialog.evaluate((node) => getComputedStyle(node).backgroundColor), "rgba(0, 0, 0, 0)");
@@ -306,7 +306,7 @@ test("os ajustes da barra e do perfil voltam ao Spotify e compartilham os valore
   await page.keyboard.press("Escape");
   assert.equal(await dialog.isVisible(), false);
   assert.equal(await button.evaluate((node) => node === document.activeElement), true);
-  await page.evaluate(() => profile.get("AURA · Settings")());
+  await page.evaluate(() => profile.get("AURA After Hours · Settings")());
   assert.equal(await slider.inputValue(), "100");
   await page.getByRole("button", { name: "Back", exact: true }).click();
   assert.equal(await dialog.isVisible(), false);

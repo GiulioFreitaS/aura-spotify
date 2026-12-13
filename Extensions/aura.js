@@ -127,7 +127,7 @@
     saveError: ["Não foi possível salvar os ajustes no Spotify.", "Could not save settings in Spotify.", "Ayarlar Spotify'a kaydedilemedi."],
     loadingLyrics: ["Carregando letras…", "Loading lyrics…", "Şarkı sözleri yükleniyor…"],
     lyricsModuleError: ["O módulo de letras não pôde ser carregado.", "Could not load the lyrics module.", "Şarkı sözleri modülü yüklenemedi."],
-    themeRequired: ["Ative o tema AURA para abrir o modo imersivo.", "Enable the AURA theme to open immersive mode.", "Sürükleyici modu açmak için AURA temasını etkinleştir."],
+    themeRequired: ["Ative o tema AURA After Hours para abrir o modo imersivo.", "Enable the AURA After Hours theme to open immersive mode.", "Sürükleyici modu açmak için AURA After Hours temasını etkinleştir."],
     playerError: ["O Spotify não conseguiu executar esse controle.", "Spotify could not complete this playback action.", "Spotify bu oynatma işlemini tamamlayamadı."],
     navigationError: ["Abra a Biblioteca ou a Busca pelos controles do Spotify.", "Open Your Library or Search using Spotify’s own controls.", "Kitaplığın'ı veya Ara bölümünü Spotify'ın kendi kontrollerinden aç."],
     preparingImage: ["Preparando imagem…", "Preparing image…", "Görsel hazırlanıyor…"],
@@ -152,7 +152,7 @@
     </div>
     <div class="aura-shell" data-aura="shell">
       <header class="aura-header">
-        <span class="aura-wordmark">AURA<span class="aura-cinema-label">${text.cinema}</span></span>
+        <span class="aura-wordmark">AURA <span class="aura-edition">After Hours</span><span class="aura-cinema-label">${text.cinema}</span></span>
         <div class="aura-header-actions aura-chrome">
           <button type="button" data-aura="settingsButton" aria-controls="aura-settings" aria-expanded="false"><span class="aura-icon" data-icon="settings" aria-hidden="true"></span>${text.settings}</button>
           <button type="button" data-aura="exit" class="aura-exit" aria-label="${text.exitImmersive}">${text.exit} <kbd aria-hidden="true">Esc</kbd></button>
@@ -547,8 +547,8 @@
     const [lang, column] = /^pt(?:[-_]|$)/i.test(locale) ? ["pt-BR", 0]
       : /^tr(?:[-_]|$)/i.test(locale) ? ["tr-TR", 2] : ["en", 1];
     const text = Object.fromEntries(Object.entries(MESSAGES).map(([key, values]) => [key, values[column]]));
-    const immersiveLabel = "AURA · " + text.immersiveMode;
-    const settingsLabel = "AURA · " + text.settings;
+    const immersiveLabel = "AURA After Hours · " + text.immersiveMode;
+    const settingsLabel = "AURA After Hours · " + text.settings;
     const offsetFormat = new Intl.NumberFormat(lang, { maximumFractionDigits: 1, signDisplay: "exceptZero" });
     const player = spicetify.Player;
     const readPlayerState = () => spicetify.Platform.PlayerAPI?.getState?.() ?? player.data;
@@ -1643,7 +1643,7 @@
         spicetify,
         navClock, syncClock,
         signal: lifetime.signal,
-        layoutLabel: "AURA · " + text.floatingPanels,
+        layoutLabel: "AURA After Hours · " + text.floatingPanels,
         preferences: () => prefs,
         setLayout: (enabled) => savePreferences({ nativeLayout: enabled }),
         getBackdrop: () => prefs.background || trackDetails(trackFromState(readPlayerState()), text).artwork,

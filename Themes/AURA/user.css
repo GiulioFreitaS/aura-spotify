@@ -115,6 +115,17 @@
   letter-spacing: .32em;
 }
 
+#aura-immersive .aura-edition {
+  color: var(--aura-accent);
+  font: italic 1.2rem Georgia, serif;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  #aura-immersive .aura-edition { display: none; }
+}
+
 #aura-immersive .aura-wordmark::before {
   width: 1.95rem;
   aspect-ratio: 1;

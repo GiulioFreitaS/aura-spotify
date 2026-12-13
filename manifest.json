@@ -1,7 +1,7 @@
 {
-  "name": "AURA",
+  "name": "AURA After Hours",
   "description": "Floating glass panels, custom wallpapers and a vinyl player with lyrics, a live queue and Cinema Mode for music videos.",
-  "preview": "docs/media/2026-12-13/vinyl.png",
+  "preview": "docs/media/after-hours/screens/vinyl.png",
   "readme": "README.md",
   "usercss": "Themes/AURA/user.css",
   "schemes": "Themes/AURA/color.ini",

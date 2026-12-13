@@ -1,4 +1,4 @@
-# AURA
+# AURA After Hours
 
 The [English README](README.md) is now the main project page.
 

@@ -1,25 +1,36 @@
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/aura.png">
-  <img src="docs/media/aura.gif" alt="AURA for Spicetify" width="100%">
-</picture>
+<a name="top"></a>
 
-**English** · [Português](README.pt-BR.md) · [Türkçe](README.tr.md)
+<p align="center">
+  <a href="docs/media/after-hours/AURA-After-Hours.mp4"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/after-hours/rooftop-cover.png">
+    <img src="docs/media/after-hours/rooftop.webp" width="100%" alt="AURA After Hours. An apartment door opens onto a rooftop listening room. Beyond the turntable, a vinyl moon rises over São Paulo.">
+  </picture></a><br>
+  <a href="docs/media/after-hours/AURA-After-Hours.mp4">Play the short film with sound</a> · 0:13 · Original jazz score
+</p>
 
-**A vinyl player for Spotify desktop. Browse your library, sing along and watch music videos without leaving the player.**
+<p align="center">
+  <strong>AURA After Hours</strong> · A record player for Spotify desktop.<br>
+  Put your favorite cover on the turntable. Keep the queue close and the lyrics in sight.
+</p>
 
-[Install](#installation) · [Cinema Mode](#cinema-mode) · [Controls](#using-aura) · [Gallery](#gallery) · [Update](#updating) · [What's new](CHANGELOG.md)
+<p align="center">
+  <a href="#installation"><strong>Install AURA</strong></a>　·　<a href="#side-a">Side A</a>　·　<a href="#side-b">Side B</a>　·　<a href="#cinema-mode">Cinema</a>　·　<a href="#wallpaper">Wallpaper</a>　·　<a href="#updating">Updates</a>
+</p>
 
-![AURA playing 24Hrs with a vinyl record, the queue and playback controls](docs/media/2026-12-13/vinyl.png)
+<p align="center">
+  <strong>English</strong> · <a href="README.pt-BR.md">Português</a> · <a href="README.tr.md">Türkçe</a>
+</p>
+
+[![Magnolia by Playboi Carti on the turntable with Up next on the right](docs/media/after-hours/screens/vinyl.png)](docs/media/after-hours/screens/vinyl.png)
 
 ## Installation
 
-Windows · macOS · Linux
+**Windows · macOS · Linux**　 /　 [What's new](CHANGELOG.md)　 /　 [Manual setup](#advanced-setup)
 
 1. Set up [Spicetify and Marketplace](https://spicetify.app/docs/getting-started/) for Spotify desktop.
-2. Open **Marketplace → Themes**. Search for **AURA** by **GiulioFreitaS**, then install it. Allow the included JavaScript to load the player and settings.
-3. Play a track. Click the **record in the playback bar** or press **Ctrl + Alt + A** (**Control + Option + A** on Mac).
+2. Open **Marketplace → Themes** and look for **AURA After Hours** by **GiulioFreitaS**. Install the theme and allow its JavaScript to load the player and settings.
+3. Play a song. Click the **record in the playback bar** or press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>A</kbd> to open immersive mode. On Mac, use <kbd>Control</kbd> + <kbd>Option</kbd> + <kbd>A</kbd>.
 
-The **gear in the top bar** opens AURA settings. The **disc next to it** toggles the floating panels.
 
 <details>
 <summary><strong>Marketplace asks for current_theme to be set to marketplace</strong></summary>
@@ -35,20 +46,71 @@ spicetify apply
 
 </details>
 
-## Cinema Mode
+<a name="gallery"></a>
+<a name="side-a"></a>
 
-Play a song **on this computer**. When Spotify offers a music video, choose **Cinema mode** under the title. The record gives way to the video and your wallpaper dims.
+![Side A — The turntable. Vinyl and library.](docs/media/after-hours/side-a.svg)
 
-| In the player | What happens |
-| --- | --- |
-| **Lyrics** | Hide the lyrics for a wider picture, or bring them back alongside the video. |
-| **First line now** | If a long intro throws off the synced lyrics, click when you hear the first line. AURA saves the correction for this video only. |
-| **Move the pointer** | Bring the playback controls back after they fade. |
-| **Back to vinyl** or **Esc** | Return to the record and restore your previous lyrics layout. |
+### A1　Set the room
 
-**No Cinema mode button?** Look for **Switch to video** in Spotify on this device. A looping Canvas, a video podcast or playback on a phone through Spotify Connect won't enable Cinema Mode. Lyric timing depends on the track.
+Click the **gear** in the top bar. Choose **Scene and color → Choose image** to put your own wallpaper behind the glass. Try the [view from the cover](#wallpaper), or select **Use album cover** to let each track set the mood.
+
+Adjust **Panel transparency** to let more of the picture through. The **disc beside the gear** switches the floating panels on and off.
+
+| Home | Settings |
+| :---: | :---: |
+| [![Floating glass panels over a custom wallpaper](docs/media/after-hours/screens/desktop.png)](docs/media/after-hours/screens/desktop.png) | [![Wallpaper, panel transparency and layout controls in AURA Settings](docs/media/after-hours/screens/settings.png)](docs/media/after-hours/screens/settings.png) |
+
+### A2　Pick a record
+
+Open **Library** in immersive mode. Filter by **Albums** or **Playlists**, pick a cover and choose a track. **Liked Songs** takes you straight to your favorites. Choose a song in **Up next** to skip ahead.
+
+| Immersive library | Album view on desktop |
+| :---: | :---: |
+| [![Album and playlist covers in the immersive library](docs/media/after-hours/screens/library.png)](docs/media/after-hours/screens/library.png) | [![NITROUS by Don Toliver with the wallpaper visible through the track list](docs/media/after-hours/screens/album.png)](docs/media/after-hours/screens/album.png) |
+
+<a name="side-b"></a>
+
+![Side B — After dark. Lyrics and cinema.](docs/media/after-hours/side-b.svg)
+
+### B1　Follow the words
+
+Open **Lyrics** to swap the queue for the current verse. If the words come in a little early or late, use **− / +** to shift them in 0.1 second steps. Click the timing value to reset it.
+
+[![AURA showing a highlighted verse alongside the record](docs/media/after-hours/screens/lyrics.png)](docs/media/after-hours/screens/lyrics.png)
+
+<a name="cinema-mode"></a>
+
+### B2　Watch the video
+
+When Spotify offers a music video on **this computer**, click **Cinema mode** under the song title. Click **Lyrics** for a wider picture or bring the words back beside the video. Move the pointer to reveal the controls. **Back to vinyl** or <kbd>Esc</kbd> takes you back to the record.
+
+[![Magnolia in Cinema mode with synced lyrics beside the video](docs/media/after-hours/screens/cinema.png)](docs/media/after-hours/screens/cinema.png)
+
+> **Long intro?** Click **First line now** as you hear the first line. AURA remembers the timing for that video separately from the audio track.
+
+<details>
+<summary>Why is Cinema mode missing?</summary>
+
+Check for **Switch to video** in Spotify. If you're playing on a phone through Spotify Connect, select this computer first. A looping Canvas or a video podcast won't enable Cinema mode.
+
+</details>
+
+<a name="wallpaper"></a>
+
+## After Hours wallpaper
+
+From the sofa, the grooves on the record reach all the way to the moon.
+
+[![A cat on the sofa watches the São Paulo skyline across a lamplit rooftop listening room](docs/media/after-hours/rooftop.png)](docs/media/after-hours/rooftop.png)
+
+**[Open the full-size wallpaper](docs/media/after-hours/rooftop.png)** · [Original window view](docs/media/after-hours/after-hours.png) · Save the PNG, then select it in **Settings → Scene and color → Choose image**. For a warm glow like the lamp, try the accent color `#FF9956`.
 
 ## Using AURA
+
+<details>
+<summary><strong>Controls and shortcuts</strong></summary>
+
 
 | I want to… | Where to go |
 | --- | --- |
@@ -60,6 +122,10 @@ Play a song **on this computer**. When Spotify offers a music video, choose **Ci
 | Adjust lyrics | In **Lyrics**, use **− / +** in 0.1 s steps. Select the offset to reset that song. |
 | Tone down animations | Turn on **Reduce motion** in settings. AURA also follows your system preference. |
 | Go back | **Esc** goes back one level. **Now playing** returns to the vinyl. **Exit** closes immersive mode. |
+| Show the time | Turn on **Clock** in settings. The time also appears on the desktop bar when there's room. |
+| Show window buttons on Windows | Move the pointer to the top of Spotify or press **Tab**. |
+
+</details>
 
 <details>
 <summary><strong>Window sizes, languages and lyrics sources</strong></summary>
@@ -70,18 +136,6 @@ AURA first looks for synced lyrics on Spotify. When it queries [LRCLIB](https://
 
 </details>
 
-## Gallery
-
-Select any screenshot to see it at full size.
-
-| Floating desktop panels | Liked Songs on desktop |
-| :---: | :---: |
-| [![Floating desktop panels](docs/media/2026-12-13/desktop.png)](docs/media/2026-12-13/desktop.png) | [![Liked Songs on desktop](docs/media/2026-12-13/liked-songs.png)](docs/media/2026-12-13/liked-songs.png) |
-| **Immersive library** | **Album artwork and tracks** |
-| [![Immersive library](docs/media/2026-12-13/library.png)](docs/media/2026-12-13/library.png) | [![Album artwork and tracks](docs/media/2026-12-13/album.png)](docs/media/2026-12-13/album.png) |
-
-[![Synced lyrics](docs/media/2026-12-13/lyrics.png)](docs/media/2026-12-13/lyrics.png)
-
 ## Updating
 
 For a Marketplace install, open **Marketplace → Installed**, apply the AURA update when listed and reload Spotify. If Spotify itself just updated, check [Spicetify compatibility](https://github.com/spicetify/cli/releases) first.
@@ -91,7 +145,7 @@ For a manual install on Windows, back up your current files, then update `Themes
 <details>
 <summary><strong>Restoring your previous setup</strong></summary>
 
-For Marketplace installs, remove AURA under **Installed**.
+For Marketplace installs, remove AURA After Hours under **Installed**.
 
 For a manual install on Windows, set `$auraBackup` to the path printed during installation.
 
@@ -256,3 +310,5 @@ In Spotify, change tracks and check the record, queue, and lyrics. Pick a local 
 ## Credits
 
 AURA is an independent customization for Spotify desktop. Lyrics come from Spotify or LRCLIB. The lyrics module includes js-yaml. [Spicetify](https://spicetify.app/) · [LRCLIB](https://lrclib.net/) · [js-yaml license](Extensions/aura-lyrics/LICENSE-js-yaml.txt)
+
+[Back to the cover](#top) · [Original animated artwork](docs/media/aura.gif) · [Report an issue](https://github.com/GiulioFreitaS/aura-spotify/issues)

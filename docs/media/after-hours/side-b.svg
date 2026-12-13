@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="128" viewBox="0 0 1200 128" role="img" aria-labelledby="title">
+  <title id="title">Side B — After dark</title>
+  <defs>
+    <path id="star" d="M0-13Q1-1 10 0Q1 1 0 13Q-1 1-10 0Q-1-1 0-13Z"/>
+    <style>
+      .type { font-family: Georgia, 'Times New Roman', serif; fill: #ffe9c8 }
+      .index { font: bold 20px 'Courier New', monospace; letter-spacing: 3px; fill: #ffe9c8 }
+      @media (prefers-reduced-motion: no-preference) {
+        .turn { transform-origin: 78px 64px; animation: rotate 16s linear infinite }
+        @keyframes rotate { to { transform: rotate(360deg) } }
+      }
+    </style>
+  </defs>
+  <rect width="1200" height="128" fill="#181731"/>
+  <g fill="none" stroke="#7972b2" stroke-width="1.25" opacity=".55">
+    <circle cx="1165" cy="64" r="104"/>
+    <circle cx="1165" cy="64" r="113"/>
+    <circle cx="1165" cy="64" r="122"/>
+    <circle cx="1165" cy="64" r="131"/>
+    <circle cx="1165" cy="64" r="140"/>
+    <circle cx="1165" cy="64" r="149"/>
+    <circle cx="1165" cy="64" r="158"/>
+    <circle cx="1165" cy="64" r="167"/>
+    <circle cx="1165" cy="64" r="176"/>
+    <circle cx="1165" cy="64" r="185"/>
+    <circle cx="1165" cy="64" r="194"/>
+    <circle cx="1165" cy="64" r="203"/>
+    <circle cx="1165" cy="64" r="212"/>
+    <circle cx="1165" cy="64" r="221"/>
+  </g>
+  <circle cx="78" cy="64" r="49" fill="#100f1c"/>
+  <g class="turn">
+    <g stroke="#514256" fill="none">
+      <circle cx="78" cy="64" r="29"/><circle cx="78" cy="64" r="32"/><circle cx="78" cy="64" r="35"/><circle cx="78" cy="64" r="39"/><circle cx="78" cy="64" r="42"/><circle cx="78" cy="64" r="45"/>
+    </g>
+    <path d="M36 49A45 45 0 0 1 58 24L65 41A26 26 0 0 0 54 55ZM120 79A45 45 0 0 1 98 104L91 87A26 26 0 0 0 102 73Z" fill="#fff1dd" opacity=".2"/>
+    <circle cx="78" cy="64" r="24" fill="#ff9956"/>
+    <circle cx="78" cy="64" r="3.7" fill="#140f21"/>
+    <use href="#star" transform="translate(78 50) scale(.52)" fill="#140f21"/>
+  </g>
+  <text class="index" x="157" y="71">SIDE B</text>
+  <path d="M273 31V97" stroke="#ffe9c8" opacity=".4"/>
+  <text class="type" x="307" y="82" font-size="55" letter-spacing="-2">After dark</text>
+  <text class="index" text-anchor="end" x="915" y="71">LYRICS   /   CINEMA</text>
+  <use href="#star" x="1091" y="46" fill="#ff9956"/>
+  <use href="#star" transform="translate(1112 31) scale(.48)" fill="#ff9956"/>
+  <g transform="translate(1144 70)" fill="#ffe9c8">
+    <path d="M-31 2L-30-32L-12-19Q0-22 12-19L30-32L31 2Q30 24 0 24Q-30 24-31 2Z"/>
+    <path d="M-20-2Q-13 6-6-2M6-2Q13 6 20-2" fill="none" stroke="#181731" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M-3 5H3L0 8Z" fill="#181731"/>
+  </g>
+</svg>

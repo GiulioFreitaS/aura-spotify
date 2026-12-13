@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/aura.png">
-  <img src="docs/media/aura.gif" alt="AURA for Spicetify" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/after-hours/rooftop-cover.png">
+  <img src="docs/media/after-hours/rooftop.webp" alt="AURA After Hours" width="100%">
 </picture>
 
 [English](README.md) · **Português** · [Türkçe](README.tr.md)
@@ -9,14 +9,14 @@
 
 [Instalar](#instalação) · [Modo cinema](#modo-cinema) · [Controles](#como-usar) · [Galeria](#demonstração) · [Atualizar](#atualizar) · [Novidades](CHANGELOG.pt-BR.md)
 
-![AURA tocando 24Hrs com o vinil, a fila e os controles de reprodução](docs/media/2026-12-13/vinyl.png)
+![AURA tocando Magnolia com o vinil, a fila e os controles de reprodução](docs/media/after-hours/screens/vinyl.png)
 
 ## Instalação
 
 Windows · macOS · Linux
 
 1. Configure o [Spicetify e o Marketplace](https://spicetify.app/docs/getting-started/) no Spotify para computador.
-2. Abra **Marketplace → Themes** e procure **AURA** de **GiulioFreitaS**. Instale o tema e permita o carregamento do JavaScript que inclui o player e os ajustes.
+2. Abra **Marketplace → Themes** e procure **AURA After Hours** de **GiulioFreitaS**. Instale o tema e permita o carregamento do JavaScript que inclui o player e os ajustes.
 3. Toque uma música e clique no **disco na barra de reprodução** ou aperte **Ctrl + Alt + A** (**Control + Option + A** no Mac).
 
 A **engrenagem no topo** abre os ajustes do AURA. O **disco ao lado dela** ativa ou desativa os painéis flutuantes.
@@ -76,11 +76,11 @@ Clique em uma captura para ver em tamanho original.
 
 | Painéis flutuantes | Músicas curtidas no desktop |
 | :---: | :---: |
-| [![Painéis flutuantes](docs/media/2026-12-13/desktop.png)](docs/media/2026-12-13/desktop.png) | [![Músicas curtidas no desktop](docs/media/2026-12-13/liked-songs.png)](docs/media/2026-12-13/liked-songs.png) |
+| [![Painéis flutuantes](docs/media/after-hours/screens/desktop.png)](docs/media/after-hours/screens/desktop.png) | [![Músicas curtidas no desktop](docs/media/2026-12-13/liked-songs.png)](docs/media/2026-12-13/liked-songs.png) |
 | **Biblioteca no imersivo** | **Capa e faixas do álbum** |
-| [![Biblioteca no imersivo](docs/media/2026-12-13/library.png)](docs/media/2026-12-13/library.png) | [![Capa e faixas do álbum](docs/media/2026-12-13/album.png)](docs/media/2026-12-13/album.png) |
+| [![Biblioteca no imersivo](docs/media/after-hours/screens/library.png)](docs/media/after-hours/screens/library.png) | [![Capa e faixas do álbum](docs/media/after-hours/screens/album.png)](docs/media/after-hours/screens/album.png) |
 
-[![Letras sincronizadas](docs/media/2026-12-13/lyrics.png)](docs/media/2026-12-13/lyrics.png)
+[![Letras sincronizadas](docs/media/after-hours/screens/lyrics.png)](docs/media/after-hours/screens/lyrics.png)
 
 ## Atualizar
 

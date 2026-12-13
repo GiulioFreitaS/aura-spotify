@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/aura.png">
-  <img src="docs/media/aura.gif" alt="AURA for Spicetify" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/after-hours/rooftop-cover.png">
+  <img src="docs/media/after-hours/rooftop.webp" alt="AURA After Hours" width="100%">
 </picture>
 
 [English](README.md) · [Português](README.pt-BR.md) · **Türkçe**
@@ -9,14 +9,14 @@
 
 [Kurulum](#kurulum) · [Sinema modu](#sinema-modu) · [Kontroller](#kullanım) · [Galeri](#tanıtım) · [Güncelleme](#güncelleme) · [Yenilikler (EN)](CHANGELOG.md)
 
-![24Hrs çalarken AURA plağı, çalma sırası ve oynatma kontrolleri](docs/media/2026-12-13/vinyl.png)
+![Magnolia çalarken AURA plağı, çalma sırası ve oynatma kontrolleri](docs/media/after-hours/screens/vinyl.png)
 
 ## Kurulum
 
 Windows · macOS · Linux
 
 1. Spotify masaüstü için [Spicetify ve Marketplace](https://spicetify.app/docs/getting-started/) kurulumunu tamamla.
-2. **Marketplace → Themes** bölümünde **GiulioFreitaS** tarafından geliştirilen **AURA** temasını bul. Temayı yükle ve oynatıcı ile ayarlar için JavaScript dosyasına izin ver.
+2. **Marketplace → Themes** bölümünde **GiulioFreitaS** tarafından geliştirilen **AURA After Hours** temasını bul. Temayı yükle ve oynatıcı ile ayarlar için JavaScript dosyasına izin ver.
 3. Bir şarkı çal. **Oynatma çubuğundaki plak** simgesine tıkla veya **Ctrl + Alt + A** (Mac'te **Control + Option + A**) tuşlarına bas.
 
 Üst çubuktaki **dişli** AURA ayarlarını açar. Yanındaki **plak** yüzen panelleri açıp kapatır.
@@ -76,11 +76,11 @@ Tam boyutta görmek için bir ekran görüntüsüne tıkla.
 
 | Yüzen paneller | Masaüstünde Beğenilen Şarkılar |
 | :---: | :---: |
-| [![Yüzen paneller](docs/media/2026-12-13/desktop.png)](docs/media/2026-12-13/desktop.png) | [![Masaüstünde Beğenilen Şarkılar](docs/media/2026-12-13/liked-songs.png)](docs/media/2026-12-13/liked-songs.png) |
+| [![Yüzen paneller](docs/media/after-hours/screens/desktop.png)](docs/media/after-hours/screens/desktop.png) | [![Masaüstünde Beğenilen Şarkılar](docs/media/2026-12-13/liked-songs.png)](docs/media/2026-12-13/liked-songs.png) |
 | **Sürükleyici modda kitaplık** | **Albüm kapağı ve parçalar** |
-| [![Sürükleyici modda kitaplık](docs/media/2026-12-13/library.png)](docs/media/2026-12-13/library.png) | [![Albüm kapağı ve parçalar](docs/media/2026-12-13/album.png)](docs/media/2026-12-13/album.png) |
+| [![Sürükleyici modda kitaplık](docs/media/after-hours/screens/library.png)](docs/media/after-hours/screens/library.png) | [![Albüm kapağı ve parçalar](docs/media/after-hours/screens/album.png)](docs/media/after-hours/screens/album.png) |
 
-[![Eşzamanlı şarkı sözleri](docs/media/2026-12-13/lyrics.png)](docs/media/2026-12-13/lyrics.png)
+[![Eşzamanlı şarkı sözleri](docs/media/after-hours/screens/lyrics.png)](docs/media/after-hours/screens/lyrics.png)
 
 ## Güncelleme
 
