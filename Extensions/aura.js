@@ -1533,7 +1533,7 @@
       if (lifetime.signal.aborted) return;
       cinema = createCinema({
         dialog, ui, player: spicetify.Platform.PlayerAPI ?? player.origin,
-        connect: spicetify.Platform.ConnectAPI,
+        connect: spicetify.Platform.ConnectDevicesAPI ?? spicetify.Platform.ConnectAPI,
         readState: readPlayerState, setView: setCinemaView, signal: lifetime.signal,
       });
       if (immersiveActive()) cinema.sync(readPlayerState());

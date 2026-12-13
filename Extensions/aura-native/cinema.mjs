@@ -59,11 +59,14 @@ export function createCinema({ dialog, ui, player, connect, readState, setView, 
   let lastSong;
   const supported = typeof player?.sendSignal === "function" && typeof HTMLElement.prototype.showPopover === "function";
 
+  function isRemote() {
+    // The phone can advertise switch-to-video even when the desktop has no video.
+    const device = connect?.getActiveDevice?.() ?? connect?.getConnectState?.()?.activeDevice;
+    return device?.isLocal === false;
+  }
+
   function availableMode(state) {
-    const mode = supported && videoMode(state);
-    if (!mode) return null;
-    // A Connect receiver may support video without a local video surface.
-    return connect?.getActiveDevice?.()?.isLocal === false ? null : mode;
+    return supported && !isRemote() ? videoMode(state) : null;
   }
 
   function restoreAudio(previous) {
@@ -93,8 +96,16 @@ export function createCinema({ dialog, ui, player, connect, readState, setView, 
 
   function fail(attempt) {
     if (session !== attempt) return;
+    if (isRemote()) return leave(false);
     leave();
     ui.cinemaError.hidden = false;
+  }
+
+  function watchLoading() {
+    clearTimeout(timeout);
+    // Spotify may suspend video loading and AURA stops observing the player
+    // while the window is hidden. Give the new surface time to mount on return.
+    if (session && !projected && !document.hidden) timeout = setTimeout(fail, 12_000, session);
   }
 
   function sync(state) {
@@ -107,7 +118,9 @@ export function createCinema({ dialog, ui, player, connect, readState, setView, 
     }
     lastSong = song;
     if (ui.cinemaOpen.hidden !== !mode) ui.cinemaOpen.hidden = !mode;
+    if (!mode && !ui.cinemaError.hidden) ui.cinemaError.hidden = true;
     if (!session) return;
+    if (!mode && isRemote()) return leave(false);
     if (!track && !session.started) return;
     if (song !== session.song || (session.started && mode !== "video")) {
       leave(false);
@@ -124,7 +137,7 @@ export function createCinema({ dialog, ui, player, connect, readState, setView, 
       projected.release();
       projected = undefined;
       ui.videoStatus.hidden = false;
-      timeout = setTimeout(fail, 12_000, session);
+      watchLoading();
     }
     if (!ready) return;
     try {
@@ -144,7 +157,7 @@ export function createCinema({ dialog, ui, player, connect, readState, setView, 
     ui.cinemaError.hidden = true;
     ui.videoStatus.hidden = false;
     setView(true);
-    timeout = setTimeout(() => fail(attempt), 12_000);
+    watchLoading();
     if (!attempt.switched) return sync(state);
     try {
       Promise.resolve(player.sendSignal(VIDEO)).catch(() => fail(attempt));
@@ -153,6 +166,7 @@ export function createCinema({ dialog, ui, player, connect, readState, setView, 
 
   ui.cinemaOpen.addEventListener("click", enter, { signal });
   ui.cinemaBack.addEventListener("click", () => leave(), { signal });
+  document.addEventListener("visibilitychange", watchLoading, { signal });
   signal.addEventListener("abort", () => {
     clearTimeout(restoreTimer);
     leave();

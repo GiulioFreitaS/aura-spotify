@@ -534,7 +534,8 @@ function videoFixture() {
   document.getElementById("main").innerHTML =
     '<div class="VideoPlayer__container"><video muted></video></div>';
   Object.defineProperty(document.querySelector("video"), "readyState", { value: 1 });
-  Platform.ConnectAPI = { getActiveDevice: () => ({ isLocal: !globalThis.remote }) };
+  Platform.ConnectAPI = {};
+  Platform.ConnectDevicesAPI = { getActiveDevice: () => ({ isLocal: !globalThis.remote }) };
   const video = { ...track, uri: "spotify:track:video", mediaType: "video",
     metadata: { ...track.metadata, "save_track.uri": track.uri } };
   globalThis.sent = [];
@@ -605,6 +606,54 @@ test("cinema ignora músicas sem clipe, restrições e podcasts, e não interfer
   await page.evaluate(() => updatePlayer({ uri: "spotify:episode:podcast" }, ["switch-to-audio"]));
   assert.equal(await button.isVisible(), false);
   assert.deepEqual(await page.evaluate(() => sent), ["switch-to-video"]);
+  assert.deepEqual(errors, []);
+});
+
+test("cinema cancela a troca pendente quando a reprodução passa para outro aparelho", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", {}, undefined, videoFixture);
+  await page.clock.install();
+  await page.evaluate(() => {
+    Spicetify.Platform.PlayerAPI.sendSignal = action => sent.push(action);
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  const button = page.locator('[data-aura="cinemaOpen"]');
+  await button.click();
+  assert.equal(await page.locator('[data-aura="videoStatus"]').isVisible(), true);
+  await page.evaluate(() => { globalThis.remote = true; });
+  await page.clock.fastForward(1500);
+  await page.locator(".aura-hero").waitFor({ timeout: 2500 });
+  assert.equal(await button.isVisible(), false);
+  await page.clock.fastForward(13_000);
+  assert.equal(await page.locator('[data-aura="cinemaError"]').isVisible(), false);
+  assert.deepEqual(await page.evaluate(() => sent), ["switch-to-video"]);
+  await page.evaluate(() => { globalThis.remote = false; });
+  await button.waitFor({ timeout: 2500 });
+  assert.deepEqual(errors, []);
+});
+
+test("cinema aguarda o vídeo ao voltar de uma janela oculta sem erro de tempo esgotado", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", {}, undefined, videoFixture);
+  await page.clock.install();
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.evaluate(() => {
+    globalThis.media = document.querySelector("video");
+    media.remove();
+    globalThis.visibility = hidden => {
+      Object.defineProperty(document, "hidden", { value: hidden, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+  });
+  await page.locator('[data-aura="cinemaOpen"]').click();
+  await page.evaluate(() => visibility(true));
+  await page.clock.fastForward(30_000);
+  assert.deepEqual(await page.evaluate(() => sent), ["switch-to-video"]);
+  await page.evaluate(() => {
+    document.querySelector(".VideoPlayer__container").append(media);
+    visibility(false);
+  });
+  await page.locator("[data-aura-video]:popover-open").waitFor({ timeout: 3000 });
+  await page.clock.fastForward(13_000);
+  assert.equal(await page.locator('[data-aura="cinemaError"]').isVisible(), false);
   assert.deepEqual(errors, []);
 });
 

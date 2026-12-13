@@ -7,6 +7,7 @@
 **v2026.12.13** · Toque uma música neste computador e abra o imersivo. Se o Spotify oferecer o videoclipe, **Modo cinema** aparece abaixo do título. Nas faixas sem clipe, o vinil continua como antes.
 
 - **Assista com a letra ao lado.** O AURA usa o vídeo e o tempo de reprodução do Spotify. Recolha a letra para ampliar a imagem ou traga os versos de volta com um clique. **Esc** restaura o disco e a posição anterior da letra.
+- **Correção no Spotify Connect.** O modo cinema agora verifica qual aparelho está tocando. Se for o celular, selecione este computador na lista de dispositivos do Spotify. O tempo de espera pelo clipe fica pausado enquanto a janela está oculta.
 - **Abra os ajustes direto no desktop.** Use a engrenagem no topo ou **AURA · Ajustes** no menu do perfil. O papel de parede e a transparência valem para os dois modos.
 - **Continue pelas músicas curtidas.** Ao tocar uma faixa pelo catálogo imersivo, o Spotify segue pela coleção, mesmo entre páginas. O aleatório e as faixas adicionadas à fila continuam valendo.
 - **Abra o Spotify sem precisar apertar Esc.** O AURA mantém a biblioteca como você deixou. A animação da barra de progresso agora roda separada do vidro para reduzir as piscadas no painel.
