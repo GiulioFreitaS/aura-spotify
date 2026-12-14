@@ -1,15 +1,15 @@
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/after-hours/rooftop-cover.png">
-  <img src="docs/media/after-hours/rooftop.webp" alt="AURA After Hours" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="../media/after-hours/rooftop-cover.png">
+  <img src="../media/after-hours/rooftop.webp" alt="AURA After Hours" width="100%">
 </picture>
 
-[English](README.md) · **Português** · [Türkçe](README.tr.md)
+[English](../../README.md) · **Português** · [Türkçe](../tr/README.md)
 
 **Um toca-discos pro Spotify no computador. Escolha um álbum, acompanhe a letra e veja o clipe sem sair do player.**
 
-[Instalar](#instalação) · [Modo cinema](#modo-cinema) · [Controles](#como-usar) · [Galeria](#demonstração) · [Atualizar](#atualizar) · [Novidades](CHANGELOG.pt-BR.md)
+[Instalar](#instalação) · [Modo cinema](#modo-cinema) · [Controles](#como-usar) · [Galeria](#demonstração) · [Atualizar](#atualizar) · [Novidades](CHANGELOG.md)
 
-![AURA tocando Magnolia com o vinil, a fila e os controles de reprodução](docs/media/after-hours/screens/vinyl.png)
+![AURA tocando Magnolia com o vinil, a fila e os controles de reprodução](../media/after-hours/screens/vinyl.png)
 
 ## Instalação
 
@@ -76,11 +76,11 @@ Clique em uma captura para ver em tamanho original.
 
 | Painéis flutuantes | Músicas curtidas no desktop |
 | :---: | :---: |
-| [![Painéis flutuantes](docs/media/after-hours/screens/desktop.png)](docs/media/after-hours/screens/desktop.png) | [![Músicas curtidas no desktop](docs/media/2026-12-13/liked-songs.png)](docs/media/2026-12-13/liked-songs.png) |
+| [![Painéis flutuantes](../media/after-hours/screens/desktop.png)](../media/after-hours/screens/desktop.png) | [![Músicas curtidas no desktop](../media/2026-12-13/liked-songs.png)](../media/2026-12-13/liked-songs.png) |
 | **Biblioteca no imersivo** | **Capa e faixas do álbum** |
-| [![Biblioteca no imersivo](docs/media/after-hours/screens/library.png)](docs/media/after-hours/screens/library.png) | [![Capa e faixas do álbum](docs/media/after-hours/screens/album.png)](docs/media/after-hours/screens/album.png) |
+| [![Biblioteca no imersivo](../media/after-hours/screens/library.png)](../media/after-hours/screens/library.png) | [![Capa e faixas do álbum](../media/after-hours/screens/album.png)](../media/after-hours/screens/album.png) |
 
-[![Letras sincronizadas](docs/media/after-hours/screens/lyrics.png)](docs/media/after-hours/screens/lyrics.png)
+[![Letras sincronizadas](../media/after-hours/screens/lyrics.png)](../media/after-hours/screens/lyrics.png)
 
 ## Atualizar
 
@@ -232,10 +232,10 @@ Para reaplicar o AURA instalado manualmente, execute `spicetify apply` depois de
 
 | Pasta | Conteúdo |
 | --- | --- |
-| [Themes/AURA](Themes/AURA) | Estilos e paleta do tema |
-| [Extensions](Extensions) | Extensão, integração com o player, animações e letras |
-| [Windows](Windows) | Iniciador e proteção da versão do Spotify para Windows |
-| [tests](tests) | Verificações de letras e da interface do Marketplace |
+| [Themes/AURA](../../Themes/AURA) | Estilos e paleta do tema |
+| [Extensions](../../Extensions) | Extensão, integração com o player, animações e letras |
+| [Windows](../../Windows) | Iniciador e proteção da versão do Spotify para Windows |
+| [tests](../../tests) | Verificações de letras e da interface do Marketplace |
 
 O manifesto aponta para o tema, a paleta, a prévia e o script empacotado que o GitHub Pages serve ao Marketplace.
 
@@ -249,10 +249,10 @@ npx playwright install chromium
 npm run test:marketplace
 ```
 
-Para testar no Spotify, troque de faixa e confira o vinil, a fila e as letras. Escolha um fundo local e volte à capa do álbum. Veja o [histórico de decisões](docs/DECISOES.md).
+Para testar no Spotify, troque de faixa e confira o vinil, a fila e as letras. Escolha um fundo local e volte à capa do álbum. Veja o [histórico de decisões](DECISOES.md).
 
 </details>
 
 ## Créditos
 
-AURA é uma personalização independente para o Spotify desktop. As letras vêm do Spotify ou do LRCLIB. O módulo de letras inclui js-yaml. [Spicetify](https://spicetify.app/) · [LRCLIB](https://lrclib.net/) · [Licença do js-yaml](Extensions/aura-lyrics/LICENSE-js-yaml.txt)
+AURA é uma personalização independente para o Spotify desktop. As letras vêm do Spotify ou do LRCLIB. O módulo de letras inclui js-yaml. [Spicetify](https://spicetify.app/) · [LRCLIB](https://lrclib.net/) · [Licença do js-yaml](../../Extensions/aura-lyrics/LICENSE-js-yaml.txt)

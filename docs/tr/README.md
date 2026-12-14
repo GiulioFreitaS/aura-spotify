@@ -1,15 +1,15 @@
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/after-hours/rooftop-cover.png">
-  <img src="docs/media/after-hours/rooftop.webp" alt="AURA After Hours" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="../media/after-hours/rooftop-cover.png">
+  <img src="../media/after-hours/rooftop.webp" alt="AURA After Hours" width="100%">
 </picture>
 
-[English](README.md) · [Português](README.pt-BR.md) · **Türkçe**
+[English](../../README.md) · [Português](../pt-BR/README.md) · **Türkçe**
 
 **Spotify masaüstü için bir pikap. Oynatıcıdan çıkmadan albüm seç, şarkı sözlerini takip et ve klip izle.**
 
-[Kurulum](#kurulum) · [Sinema modu](#sinema-modu) · [Kontroller](#kullanım) · [Galeri](#tanıtım) · [Güncelleme](#güncelleme) · [Yenilikler (EN)](CHANGELOG.md)
+[Kurulum](#kurulum) · [Sinema modu](#sinema-modu) · [Kontroller](#kullanım) · [Galeri](#tanıtım) · [Güncelleme](#güncelleme) · [Yenilikler (EN)](../CHANGELOG.md)
 
-![Magnolia çalarken AURA plağı, çalma sırası ve oynatma kontrolleri](docs/media/after-hours/screens/vinyl.png)
+![Magnolia çalarken AURA plağı, çalma sırası ve oynatma kontrolleri](../media/after-hours/screens/vinyl.png)
 
 ## Kurulum
 
@@ -76,11 +76,11 @@ Tam boyutta görmek için bir ekran görüntüsüne tıkla.
 
 | Yüzen paneller | Masaüstünde Beğenilen Şarkılar |
 | :---: | :---: |
-| [![Yüzen paneller](docs/media/after-hours/screens/desktop.png)](docs/media/after-hours/screens/desktop.png) | [![Masaüstünde Beğenilen Şarkılar](docs/media/2026-12-13/liked-songs.png)](docs/media/2026-12-13/liked-songs.png) |
+| [![Yüzen paneller](../media/after-hours/screens/desktop.png)](../media/after-hours/screens/desktop.png) | [![Masaüstünde Beğenilen Şarkılar](../media/2026-12-13/liked-songs.png)](../media/2026-12-13/liked-songs.png) |
 | **Sürükleyici modda kitaplık** | **Albüm kapağı ve parçalar** |
-| [![Sürükleyici modda kitaplık](docs/media/after-hours/screens/library.png)](docs/media/after-hours/screens/library.png) | [![Albüm kapağı ve parçalar](docs/media/after-hours/screens/album.png)](docs/media/after-hours/screens/album.png) |
+| [![Sürükleyici modda kitaplık](../media/after-hours/screens/library.png)](../media/after-hours/screens/library.png) | [![Albüm kapağı ve parçalar](../media/after-hours/screens/album.png)](../media/after-hours/screens/album.png) |
 
-[![Eşzamanlı şarkı sözleri](docs/media/after-hours/screens/lyrics.png)](docs/media/after-hours/screens/lyrics.png)
+[![Eşzamanlı şarkı sözleri](../media/after-hours/screens/lyrics.png)](../media/after-hours/screens/lyrics.png)
 
 ## Güncelleme
 
@@ -234,10 +234,10 @@ Elle yapılan bir kurulumu yeniden uygulamak için güncellemeleri engelleyip Sp
 
 | Klasör | İçerik |
 | --- | --- |
-| [Themes/AURA](Themes/AURA) | Tema stilleri ve renkleri |
-| [Extensions](Extensions) | Oynatıcı entegrasyonu, animasyonlar ve şarkı sözleri |
-| [Windows](Windows) | Windows için başlatıcı ve Spotify sürüm koruması |
-| [tests](tests) | Şarkı sözü ve Marketplace arayüz testleri |
+| [Themes/AURA](../../Themes/AURA) | Tema stilleri ve renkleri |
+| [Extensions](../../Extensions) | Oynatıcı entegrasyonu, animasyonlar ve şarkı sözleri |
+| [Windows](../../Windows) | Windows için başlatıcı ve Spotify sürüm koruması |
+| [tests](../../tests) | Şarkı sözü ve Marketplace arayüz testleri |
 
 Kök dizindeki manifest dosyası; temayı, renk paletini, önizlemeyi ve GitHub Pages'in Marketplace'e sunduğu paketlenmiş betiği gösterir.
 
@@ -251,10 +251,10 @@ npx playwright install chromium
 npm run test:marketplace
 ```
 
-Spotify'da parça değiştirip plağı, çalma sırasını ve şarkı sözlerini kontrol et. Yerel bir görsel seç, ardından albüm kapağına geri dön. [Portekizce karar günlüğüne](docs/DECISOES.md) de bakabilirsin.
+Spotify'da parça değiştirip plağı, çalma sırasını ve şarkı sözlerini kontrol et. Yerel bir görsel seç, ardından albüm kapağına geri dön. [Portekizce karar günlüğüne](../pt-BR/DECISOES.md) de bakabilirsin.
 
 </details>
 
 ## Katkıda bulunanlar ve kaynaklar
 
-AURA, Spotify masaüstü uygulamasına yönelik bağımsız bir özelleştirmedir. Şarkı sözleri Spotify veya LRCLIB kaynağından gelir. Şarkı sözü modülü js-yaml içerir. [Spicetify](https://spicetify.app/) · [LRCLIB](https://lrclib.net/) · [js-yaml lisansı](Extensions/aura-lyrics/LICENSE-js-yaml.txt)
+AURA, Spotify masaüstü uygulamasına yönelik bağımsız bir özelleştirmedir. Şarkı sözleri Spotify veya LRCLIB kaynağından gelir. Şarkı sözü modülü js-yaml içerir. [Spicetify](https://spicetify.app/) · [LRCLIB](https://lrclib.net/) · [js-yaml lisansı](../../Extensions/aura-lyrics/LICENSE-js-yaml.txt)

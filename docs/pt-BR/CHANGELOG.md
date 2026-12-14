@@ -1,6 +1,6 @@
 # AURA · Novidades
 
-[English](CHANGELOG.md) · **Português** · [Instalação](README.pt-BR.md#instalação)
+[English](../CHANGELOG.md) · **Português** · [Instalação](README.md#instalação)
 
 ## 13 de dezembro de 2026 · Modo cinema
 
@@ -15,25 +15,25 @@
 - **Continue pelas músicas curtidas.** Ao tocar uma faixa pelo catálogo imersivo, o Spotify segue pela coleção, mesmo entre páginas. O aleatório e as faixas adicionadas à fila continuam valendo.
 - **Abra o Spotify sem precisar apertar Esc.** O AURA mantém a biblioteca como você deixou. A animação da barra de progresso agora roda separada do vidro para reduzir as piscadas no painel.
 
-[Instalação e controles](README.pt-BR.md#instalação) · [Capturas](README.pt-BR.md#demonstração)
+[Instalação e controles](README.md#instalação) · [Capturas](README.md#demonstração)
 
 ## 12 de dezembro de 2026 · Sua biblioteca no modo imersivo
 
 **v2026.12.12** · Abra uma playlist, escolha uma música e volte pro vinil. A fila e os controles continuam à mão o tempo todo.
 
-![Playlist no AURA com a capa atrás do título e a faixa atual em destaque](docs/media/aura-banner.jpg)
+![Playlist no AURA com a capa atrás do título e a faixa atual em destaque](../media/archive/aura-banner.jpg)
 
 ### Escolha pela capa
 
 Abra a **Biblioteca** para ver seus álbuns e playlists. Use os filtros e clique em uma capa para ver as faixas. A própria arte vira um banner atrás do título. Se a imagem falhar, o nome e os controles continuam disponíveis.
 
-![Biblioteca do AURA com os filtros Tudo, Álbuns e Playlists](docs/media/aura-library.jpg)
+![Biblioteca do AURA com os filtros Tudo, Álbuns e Playlists](../media/archive/aura-library.jpg)
 
 ### Vá direto às favoritas
 
 **Músicas curtidas** agora abre no painel central. Clique em uma faixa para tocar. O destaque na lista acompanha a música que está tocando.
 
-![Músicas curtidas no painel central e fila à direita](docs/media/aura-liked-songs.jpg)
+![Músicas curtidas no painel central e fila à direita](../media/archive/aura-liked-songs.jpg)
 
 | Para fazer isso | Use |
 | --- | --- |
@@ -55,6 +55,6 @@ Abra a **Biblioteca** para ver seus álbuns e playlists. Use os filtros e clique
 - Usar o teclado deixou de desenhar aquele retângulo em volta do título da música. Os controles continuam mostrando o foco.
 - Ao trocar de tela, o AURA descarta respostas atrasadas da lista anterior. Se algo falhar, **Tentar novamente** recarrega a página.
 
-**Como atualizar** · Confira **Marketplace → Installed** ou siga o [guia de atualização manual](README.pt-BR.md#atualizar).
+**Como atualizar** · Confira **Marketplace → Installed** ou siga o [guia de atualização manual](README.md#atualizar).
 
 *As capturas usam faixas de demonstração e um papel de parede personalizado. As capas usam a imagem dos [Penhascos Cósmicos fotografados pelo Webb](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/), de NASA, ESA, CSA e STScI.*

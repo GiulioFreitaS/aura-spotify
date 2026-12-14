@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="552" viewBox="0 0 640 184" role="img" aria-label="AURA">
+  <defs>
+    <path id="a" fill-rule="evenodd" d="M0 180V76C0 -20 148 -20 148 76V180H90V132H58V180ZM58 96H90V67C90 41 58 41 58 67Z"/>
+    <path id="cut" d="M29 180V72C29 11 119 11 119 72V180"/>
+    <mask id="grooves" maskUnits="userSpaceOnUse" x="-1" y="-1" width="610" height="190">
+      <path fill="white" d="M0 0H610V184H0Z"/>
+      <g stroke="black" stroke-width="5" fill="none">
+        <use href="#cut"/>
+        <path d="M183 4V112C183 173 273 173 273 112V4M337 180V28H387C442 28 442 101 387 101H337M382 101L425 180"/>
+        <use href="#cut" x="462"/>
+      </g>
+    </mask>
+  </defs>
+  <g transform="translate(28 0) skewX(-8)" fill="#ffedce" mask="url(#grooves)">
+    <use href="#a"/>
+    <path d="M154 4H212V117C212 143 244 143 244 117V4H302V108C302 204 154 204 154 108Z"/>
+    <path fill-rule="evenodd" d="M308 180V4H392C462 4 478 86 428 111L456 180H397L366 115V180ZM366 81H381C404 81 404 47 381 47H366Z"/>
+    <use href="#a" x="462"/>
+  </g>
+</svg>

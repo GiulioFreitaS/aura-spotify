@@ -1,6 +1,6 @@
 # AURA · Changelog
 
-**English** · [Português](CHANGELOG.pt-BR.md) · [Installation](README.md#installation)
+**English** · [Português](pt-BR/CHANGELOG.md) · [Installation](../README.md#installation)
 
 ## December 13, 2026 · Cinema Mode
 
@@ -15,25 +15,25 @@
 - **Keep your place in Liked Songs.** Starting a song from the immersive catalog keeps Spotify in your collection, including across pages. Shuffle and manually queued songs still affect what plays next.
 - **Start without pressing Esc.** AURA leaves the library in the state you chose. The playback progress animation also runs separately from the glass panels to reduce flicker.
 
-[Installation and controls](README.md#installation) · [Screenshots](README.md#gallery)
+[Installation and controls](../README.md#installation) · [Screenshots](../README.md#gallery)
 
 ## December 12, 2026 · Your library in immersive mode
 
 **v2026.12.12** · Open a playlist, pick a song, and get back to the record. Your queue and playback controls stay within reach the whole time.
 
-![A playlist in AURA with its artwork behind the title and the current track highlighted](docs/media/aura-banner.jpg)
+![A playlist in AURA with its artwork behind the title and the current track highlighted](media/archive/aura-banner.jpg)
 
 ### Pick a cover
 
 Open **Library** to browse saved albums and playlists. Use the filters to narrow the grid, then choose a cover to see the tracks. The artwork fills the header behind the title. If the image is missing, the title and controls still work.
 
-![AURA Library with All, Albums and Playlists filters](docs/media/aura-library.jpg)
+![AURA Library with All, Albums and Playlists filters](media/archive/aura-library.jpg)
 
 ### Go straight to your favorites
 
 **Liked Songs** now opens in the center panel. Pick a song to play it. The highlighted row follows the current track as you listen.
 
-![Liked Songs in the center panel with the live queue on the right](docs/media/aura-liked-songs.jpg)
+![Liked Songs in the center panel with the live queue on the right](media/archive/aura-liked-songs.jpg)
 
 | To do this | Use |
 | --- | --- |
@@ -55,6 +55,6 @@ Open **Library** to browse saved albums and playlists. Use the filters to narrow
 - Keyboard input no longer draws a box around the song title. Interactive controls keep their focus indicators.
 - Switching views discards late results from the previous list. If a request fails, **Try again** reloads that page.
 
-**Get the update** · Check **Marketplace → Installed** or follow the [manual update guide](README.md#updating).
+**Get the update** · Check **Marketplace → Installed** or follow the [manual update guide](guide.md#updating).
 
 *Screenshots use demo tracks and a custom wallpaper. The covers use [Webb’s Cosmic Cliffs](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/) by NASA, ESA, CSA, and STScI.*
