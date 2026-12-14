@@ -7,7 +7,7 @@
 
 **Spotify masaüstü için bir pikap. Oynatıcıdan çıkmadan albüm seç, şarkı sözlerini takip et ve klip izle.**
 
-[Kurulum](#kurulum) · [Sinema modu](#sinema-modu) · [Kontroller](#kullanım) · [Galeri](#tanıtım) · [Güncelleme](#güncelleme) · [Yenilikler (EN)](../CHANGELOG.md)
+[Kurulum](#kurulum) · [Sinema modu](#sinema-modu) · [Kontroller](#kullanım) · [Galeri](#tanıtım) · [Güncelleme](#güncelleme) · [Kılavuz](guide.md) · [Yenilikler (EN)](../CHANGELOG.md)
 
 ![Magnolia çalarken AURA plağı, çalma sırası ve oynatma kontrolleri](../media/after-hours/screens/vinyl.png)
 

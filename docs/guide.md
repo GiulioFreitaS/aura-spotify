@@ -1,6 +1,6 @@
 # AURA After Hours
 
-[English](../README.md) · [Português](pt-BR/README.md) · [Türkçe](tr/README.md) · [Installation](../README.md#installation) · [Updates](#updating) · [Manual install](#manual-installation-on-windows)
+[English](../README.md) · [Português](pt-BR/README.md) · [Türkçe](tr/README.md) · [Türkçe kılavuz](tr/guide.md) · [Installation](../README.md#installation) · [Updates](#updating) · [Manual install](#manual-installation-on-windows)
 
 ## Marketplace
 
