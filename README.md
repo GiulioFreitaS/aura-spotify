@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/after-hours/AURA-After-Hours.mp4">Play with sound</a> · <a href="docs/pt-BR/README.md">Português</a> · <a href="docs/tr/README.md">Türkçe</a>
+  <a href="docs/media/after-hours/AURA-After-Hours.mp4">Play with sound</a> · <a href="https://discord.gg/XuTTMnUaJ3">Join our Discord</a> · <a href="docs/pt-BR/README.md">Português</a> · <a href="docs/tr/README.md">Türkçe</a>
 </p>
 
 **AURA After Hours** is a Spicetify theme for Spotify desktop. The album cover spins like a record, with your library on the left and the queue on the right.
@@ -40,7 +40,7 @@ Click a song in **Up next** to skip to it. Open **Lyrics** to put the words ther
 <details>
 <summary>More screenshots</summary>
 
-[Home](docs/media/after-hours/screens/desktop.png) · [Album](docs/media/after-hours/screens/album.png) · [Library](docs/media/after-hours/screens/library.png) · [Lyrics](docs/media/after-hours/screens/lyrics.png) · [Settings](docs/media/after-hours/screens/settings.png)
+[Home](docs/media/after-hours/screens/desktop.png) · [Album](docs/media/after-hours/screens/album.png) · [Library](docs/media/after-hours/screens/library.png) · [Lyrics](docs/media/after-hours/screens/lyrics.png) · [Settings](docs/media/after-hours/screens/typography.png)
 
 ![Spotify Home with the wallpaper behind the panels](docs/media/after-hours/screens/desktop.png)
 

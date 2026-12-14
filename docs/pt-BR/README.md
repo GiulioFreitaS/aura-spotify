@@ -3,7 +3,7 @@
   <img src="../media/after-hours/rooftop.webp" alt="AURA After Hours" width="100%">
 </picture>
 
-[English](../../README.md) · **Português** · [Türkçe](../tr/README.md)
+[English](../../README.md) · **Português** · [Türkçe](../tr/README.md) · [Entre no nosso Discord](https://discord.gg/XuTTMnUaJ3)
 
 **Um toca-discos pro Spotify no computador. Escolha um álbum, acompanhe a letra e veja o clipe sem sair do player.**
 
@@ -54,7 +54,7 @@ Toque uma música **neste computador**. Quando o Spotify oferecer o videoclipe, 
 | --- | --- |
 | Trocar o papel de parede | **Ajustes → Cena e cor → Escolher imagem**. Para desfazer, clique em **Usar capa do álbum**. |
 | Ver mais do fundo | Aumente a **Transparência dos painéis**. O controle vale pros dois modos. |
-| Mudar a fonte do título no vinil | Em **Ajustes → Tipografia**, escolha a fonte e ajuste o tamanho de 70% a 130%. Títulos longos encolhem para caber. Georgia é a fonte original. |
+| Mudar a fonte do título no vinil | Em [**Ajustes → Tipografia**](../media/after-hours/screens/typography.png), escolha a fonte e ajuste o tamanho de 70% a 130%. Títulos longos encolhem para caber. Georgia é a fonte original. |
 | Tocar um álbum ou playlist | **Biblioteca → Álbuns / Playlists**. Clique na capa e depois na faixa. |
 | Começar por uma curtida | **Músicas curtidas → faixa**. O Spotify continua pela coleção na ordem de reprodução atual. |
 | Pular para outra música | Selecione uma faixa em **A seguir**. As músicas adicionadas manualmente aparecem primeiro. |

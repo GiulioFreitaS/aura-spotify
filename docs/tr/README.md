@@ -3,7 +3,7 @@
   <img src="../media/after-hours/rooftop.webp" alt="AURA After Hours" width="100%">
 </picture>
 
-[English](../../README.md) · [Português](../pt-BR/README.md) · **Türkçe**
+[English](../../README.md) · [Português](../pt-BR/README.md) · **Türkçe** · [Discord sunucumuza katıl](https://discord.gg/XuTTMnUaJ3)
 
 **Spotify masaüstü için bir pikap. Oynatıcıdan çıkmadan albüm seç, şarkı sözlerini takip et ve klip izle.**
 
@@ -54,7 +54,7 @@ spicetify apply
 | --- | --- |
 | Arka planı değiştirme | **Ayarlar → Sahne ve renk → Görsel seç**. Eski haline dönmek için **Albüm kapağını kullan**. |
 | Saydamlığı artırma | **Panel saydamlığı** iki görünümü de değiştirir. |
-| Plak görünümünde başlığı değiştirme | **Ayarlar → Tipografi** bölümünde yazı tipini seç ve boyutu %70 ile %130 arasında ayarla. Uzun başlıklar otomatik olarak küçülür. Orijinal yazı tipi Georgia’dır. |
+| Plak görünümünde başlığı değiştirme | [**Ayarlar → Tipografi**](../media/after-hours/screens/typography.png) bölümünde yazı tipini seç ve boyutu %70 ile %130 arasında ayarla. Uzun başlıklar otomatik olarak küçülür. Orijinal yazı tipi Georgia’dır. |
 | Albüm veya çalma listesi seçme | **Kitaplığın → Albümler / Çalma listeleri**. Bir kapak ve ardından bir parça seç. |
 | Beğenilen parçaları çalma | **Beğenilen Şarkılar** içinde bir parça seç. Spotify koleksiyondaki çalma sırasını kullanır. |
 | İleri atlama | **Sıradakiler** bölümünden bir parça seç. Elle eklenen parçalar en üstte yer alır. |
