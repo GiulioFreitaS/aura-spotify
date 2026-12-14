@@ -2,6 +2,16 @@
 
 [English](../CHANGELOG.md) · **Português** · [Instalação](README.md#instalação)
 
+## 14 de dezembro de 2026 · Tipografia
+
+**v2026.12.14** · Abra **Ajustes → Tipografia** e experimente 12 fontes com a música que está tocando. Shrikhand é a nova fonte padrão. Se preferir o visual original, escolha Georgia.
+
+- Ajuste o tamanho do título de 70% a 130%. O AURA salva a escolha e reduz títulos longos para caber ao lado do disco.
+- Só a fonte escolhida é carregada. Se o download falhar, o player usa Georgia.
+- Corrigimos um travamento que acontecia quando o título ficava entre dois tamanhos de fonte.
+
+[Ver os ajustes de tipografia](../media/after-hours/screens/typography.png)
+
 ## 13 de dezembro de 2026 · Modo cinema
 
 **v2026.12.13** · Toque uma música neste computador e abra o imersivo. Se o Spotify oferecer o videoclipe, **Modo cinema** aparece abaixo do título. Nas faixas sem clipe, o vinil continua como antes.

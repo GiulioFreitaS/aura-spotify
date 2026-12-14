@@ -2,17 +2,32 @@
   "use strict";
 
   const PREFERENCES_KEY = "aura:preferences";
+  // Fontsource files are static cuts. Only the selected face is registered.
+  const TITLE_FONTS = [
+    { name: "Space Grotesk", group: "modern", weight: 600, spacing: -.042 },
+    { name: "Outfit", group: "modern", weight: 600, spacing: -.035 },
+    { name: "Manrope", group: "modern", weight: 700, spacing: -.045, version: "5.3.2" },
+    { name: "Shrikhand", group: "retro", scale: .8, spacing: -.025 },
+    { name: "Righteous", group: "retro", scale: .9, spacing: -.025 },
+    { name: "Fredoka", group: "retro", weight: 600, spacing: -.025 },
+    { name: "Barlow Condensed", group: "urban", weight: 700, scale: 1.06, spacing: -.014 },
+    { name: "Anton", group: "urban", scale: .93 },
+    { name: "Yellowtail", group: "signature", scale: 1.08 },
+    { name: "Caveat", group: "signature", weight: 700, scale: 1.08 },
+    { name: "Bodoni Moda", group: "classic", weight: 600, style: "italic", scale: .88, spacing: -.047 },
+    { name: "Georgia", group: "classic", system: true, spacing: -.055 },
+  ];
   const VISUAL_DEFAULTS = {
     dim: 32, colorMode: "album", accent: "#dba581", discSize: 100, depth: 72, panelTransparency: 0,
     lyricsSize: 100, lyricsPosition: "side", showClock: true, showQueue: true,
-    reduceMotion: false, autoHide: false,
+    reduceMotion: false, autoHide: false, titleFont: "Shrikhand", titleScale: 100,
   };
   const NATIVE_DEFAULTS = { nativeLayout: true };
   const DEFAULTS = {
     version: 4, modifiers: "ctrl-alt", key: "A", background: null, lyricsOffsetMs: 0, lyricsTrackOffsets: {},
     ...VISUAL_DEFAULTS, ...NATIVE_DEFAULTS,
   };
-  const VISUAL_RANGES = { dim: [0, 80], discSize: [70, 116], depth: [0, 100], lyricsSize: [80, 135], panelTransparency: [0, 100] };
+  const VISUAL_RANGES = { dim: [0, 80], discSize: [70, 116], depth: [0, 100], lyricsSize: [80, 135], panelTransparency: [0, 100], titleScale: [70, 130] };
   const VISUAL_TOGGLES = ["showClock", "showQueue", "reduceMotion", "autoHide"];
   const TOGGLES = [...VISUAL_TOGGLES, "nativeLayout"];
   const HEX_COLOR = /^#[a-f\d]{6}$/i;
@@ -82,6 +97,15 @@
     composition: ["Composição", "Layout", "Düzen"],
     depth: ["Profundidade 3D e brilho decorativo", "3D depth and glow", "3B derinlik ve parıltı"],
     recordSize: ["Tamanho do disco", "Record size", "Plak boyutu"],
+    typography: ["Tipografia", "Typography", "Tipografi"],
+    titleFont: ["Fonte do título", "Title font", "Başlık yazı tipi"],
+    titleScale: ["Tamanho do título", "Title size", "Başlık boyutu"],
+    fontUnavailable: ["Fonte indisponível. Usando Georgia.", "Font unavailable. Using Georgia.", "Yazı tipi kullanılamıyor. Georgia seçildi."],
+    modern: ["Modernas", "Modern", "Modern"],
+    retro: ["Retrô", "Retro", "Retro"],
+    urban: ["Urbanas", "Urban", "Şehir"],
+    signature: ["Manuscritas", "Signature", "El yazısı"],
+    classic: ["Clássicas", "Classic", "Klasik"],
     clock: ["Relógio", "Clock", "Saat"],
     sideQueue: ["Fila lateral", "Queue sidebar", "Yan panelde çalma sırası"],
     reduceMotion: ["Reduzir movimento", "Reduce motion", "Hareketi azalt"],
@@ -355,6 +379,24 @@
             <p id="aura-lyrics-offset-help">${text.lyricsOffsetHelp}</p>
           </fieldset>
           <fieldset>
+            <legend>${text.typography}</legend>
+            <div class="aura-setting-options">
+              <label for="aura-title-font">${text.titleFont}</label>
+              <select id="aura-title-font" data-aura="titleFont">
+                ${["modern", "retro", "urban", "signature", "classic"].map(group =>
+                  `<optgroup label="${text[group]}">${TITLE_FONTS.filter(font => font.group === group)
+                    .map(font => `<option value="${font.name}">${font.name}${font.style === "italic" ? " Italic" : ""}</option>`).join("")}</optgroup>`
+                ).join("")}
+              </select>
+            </div>
+            <div class="aura-type-preview"><span data-aura="titlePreview" dir="auto"></span></div>
+            <label class="aura-setting-slider">
+              <span>${text.titleScale}<span class="aura-type-percent" data-aura="titlePercent" aria-hidden="true"></span></span>
+              <input class="aura-range" type="range" data-aura="titleScale" min="70" max="130" step="1">
+            </label>
+            <p data-aura="fontStatus" role="status"></p>
+          </fieldset>
+          <fieldset>
             <legend>${text.keyboardShortcut}</legend>
             <div class="aura-setting-options">
               <select data-aura="modifiers" aria-label="${text.modifierKeys}">
@@ -393,6 +435,7 @@
     }
     return {
       ...visual,
+      titleFont: TITLE_FONTS.some(font => font.name === value.titleFont) ? value.titleFont : VISUAL_DEFAULTS.titleFont,
       colorMode: value.colorMode === "manual" ? "manual" : VISUAL_DEFAULTS.colorMode,
       accent: typeof value.accent === "string" && HEX_COLOR.test(value.accent) ? value.accent.toLowerCase() : VISUAL_DEFAULTS.accent,
       lyricsPosition: value.lyricsPosition === "below" ? "below" : VISUAL_DEFAULTS.lyricsPosition,
@@ -967,6 +1010,49 @@
       };
     }
 
+    let selectedFont;
+    let titleFace;
+    const systemFont = TITLE_FONTS.find(font => font.system);
+    function useTitleFont(font) {
+      dialog.style.setProperty("--aura-title-family", font.system ? "Georgia" : '"AURA ' + font.name + '"');
+      dialog.style.setProperty("--aura-title-spacing", (font.spacing ?? 0) + "em");
+      dialog.style.setProperty("--aura-title-metric", font.scale ?? 1);
+      scheduleTitleFit();
+    }
+
+    async function syncTitleFont(retry = false) {
+      if (!dialog.open) return;
+      if (selectedFont === prefs.titleFont && !(retry && ui.fontStatus.textContent)) return;
+      selectedFont = prefs.titleFont;
+      const font = TITLE_FONTS.find(item => item.name === selectedFont);
+      updateText(ui.fontStatus, "");
+      if (titleFace) document.fonts.delete(titleFace);
+      titleFace = null;
+      useTitleFont(systemFont);
+      if (font.system) return;
+      const slug = font.name.toLowerCase().replaceAll(" ", "-");
+      const cut = (font.weight ?? 400) + "-" + (font.style ?? "normal");
+      const url = "https://cdn.jsdelivr.net/npm/@fontsource/" + slug + "@" + (font.version ?? "5.3.1") +
+        "/files/" + slug + "-latin-" + cut + ".woff2";
+      const face = new FontFace("AURA " + font.name, 'url("' + url + '")');
+      titleFace = face;
+      try {
+        await face.load();
+        if (titleFace !== face || lifetime.signal.aborted) return;
+        document.fonts.add(face);
+        useTitleFont(font);
+      } catch {
+        if (titleFace === face && !lifetime.signal.aborted) updateText(ui.fontStatus, text.fontUnavailable);
+      }
+    }
+
+    function previewTrack() {
+      const track = trackFromState(readPlayerState());
+      const title = track ? trackDetails(track, text).title : "AURA After Hours";
+      updateText(ui.titlePreview, title);
+      ui.titlePreview.title = title;
+    }
+
     // Fit the actual typeface and available column, including the narrower
     // lyrics layout. Keep the player event loop free of layout measurements.
     let titleWidth;
@@ -986,8 +1072,9 @@
       const fits = (size) => title.scrollWidth <= titleWidth + 1 &&
         title.scrollHeight <= Math.ceil(size * leading * lines) + 1;
       if (fits(max)) return;
+      // A fractional upper bound can leave floor((low + high) / 2) at low forever.
       let low = min;
-      let high = max;
+      let high = Math.ceil(max);
       while (high - low > 1) {
         const size = Math.floor((low + high) / 2);
         title.style.fontSize = size + "px";
@@ -1005,6 +1092,7 @@
     });
     titleSize.observe(ui.title);
     lifetime.signal.addEventListener("abort", () => {
+      if (titleFace) document.fonts.delete(titleFace);
       titleSize.disconnect();
       cancelAnimationFrame(titleFrame);
     }, { once: true });
@@ -1137,6 +1225,12 @@
       dialog.style.setProperty("--aura-tilt", visual.depth * .2 + "deg");
       dialog.style.setProperty("--aura-disc-scale", visual.discSize / 100);
       dialog.style.setProperty("--aura-lyrics-scale", visual.lyricsSize / 100);
+      const percent = visual.titleScale + "%";
+      if (ui.titlePercent.textContent !== percent) {
+        updateText(ui.titlePercent, percent);
+        dialog.style.setProperty("--aura-title-scale", visual.titleScale / 100);
+        scheduleTitleFit();
+      }
       const clearGlass = visual.panelTransparency > 0;
       document.documentElement.style.setProperty("--aura-glass-amount", visual.panelTransparency / 100);
       document.documentElement.toggleAttribute("data-aura-clear-glass", clearGlass);
@@ -1169,6 +1263,8 @@
       ui.accent.value = prefs.accent;
       ui.accent.disabled = prefs.colorMode !== "manual";
       ui.lyricsPosition.value = prefs.lyricsPosition;
+      ui.titleFont.value = prefs.titleFont;
+      syncTitleFont();
       for (const setting of TOGGLES) ui[setting].checked = prefs[setting];
       for (const setting of Object.keys(VISUAL_RANGES)) paintRange(ui[setting], prefs[setting], prefs[setting] + "%");
       dialog.toggleAttribute("data-reduced", prefs.reduceMotion);
@@ -1331,6 +1427,9 @@
       ui.shell.inert = true;
       resetParallax();
       if (fromDesktop) dialog.showModal();
+      previewTrack();
+      player.addEventListener("songchange", previewTrack);
+      syncTitleFont(true);
       ui.settings.scrollTop = 0;
       ui.settingsBack.focus();
       immersiveMotion?.reveal(ui.settings.firstElementChild, { y: 7 });
@@ -1338,6 +1437,7 @@
     }
 
     function closeSettings(restoreFocus) {
+      player.removeEventListener("songchange", previewTrack);
       imageRequest += 1;
       ui.chooseImage.disabled = false;
       ui.settings.hidden = true;
@@ -1379,6 +1479,7 @@
       }
       if (!themeReady()) return;
       dialog.showModal();
+      syncTitleFont(true);
       observePlayer();
       immersiveMotion?.reveal(ui.record, { zoom: .9, opacity: .12, duration: 860 });
       immersiveMotion?.reveal(ui.title.parentElement, { y: 16, opacity: 0, duration: 760, delay: 120 });
@@ -1491,7 +1592,7 @@
       }
     }, eventOptions);
 
-    for (const setting of ["modifiers", "key", "colorMode", "lyricsPosition", "accent"]) {
+    for (const setting of ["modifiers", "key", "colorMode", "lyricsPosition", "accent", "titleFont"]) {
       ui[setting].addEventListener("change", () => savePreferences({ [setting]: ui[setting].value }), eventOptions);
     }
     for (const setting of TOGGLES) {

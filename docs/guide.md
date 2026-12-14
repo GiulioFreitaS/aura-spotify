@@ -27,6 +27,7 @@ spicetify apply
 | --- | --- |
 | Change the wallpaper | **Settings → Scene and color → Choose image**. Switch back with **Use album cover**. |
 | See more of the background | Raise **Panel transparency**. The slider changes both layouts. |
+| Change the song title on the vinyl player | In **Settings → Typography**, choose a font and adjust the size from 70% to 130%. Long titles shrink to fit. Georgia is the original font. |
 | Play an album or a playlist | **Library → Albums / Playlists**. Pick a cover, then a track. |
 | Start from a favorite | **Liked Songs → track**. Spotify continues from your collection in the current playback order. |
 | Skip ahead | Select a song in **Up next**. Manually queued songs appear first. |
@@ -40,6 +41,8 @@ spicetify apply
 
 <details>
 <summary><strong>Window sizes, languages and lyrics sources</strong></summary>
+
+The player loads the selected web font from Fontsource via jsDelivr. The request contains the font name and style, not the song title. Georgia uses system fonts and also serves as a fallback when a download fails.
 
 In a small window, AURA keeps the glass and wallpaper but uses Spotify's compact layout. Maximize the window for angled panels and floating navigation. AURA follows Spotify's language in English, Portuguese and Turkish, with English as the fallback.
 

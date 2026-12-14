@@ -54,6 +54,7 @@ spicetify apply
 | --- | --- |
 | Arka planı değiştirme | **Ayarlar → Sahne ve renk → Görsel seç**. Eski haline dönmek için **Albüm kapağını kullan**. |
 | Saydamlığı artırma | **Panel saydamlığı** iki görünümü de değiştirir. |
+| Plak görünümünde başlığı değiştirme | **Ayarlar → Tipografi** bölümünde yazı tipini seç ve boyutu %70 ile %130 arasında ayarla. Uzun başlıklar otomatik olarak küçülür. Orijinal yazı tipi Georgia’dır. |
 | Albüm veya çalma listesi seçme | **Kitaplığın → Albümler / Çalma listeleri**. Bir kapak ve ardından bir parça seç. |
 | Beğenilen parçaları çalma | **Beğenilen Şarkılar** içinde bir parça seç. Spotify koleksiyondaki çalma sırasını kullanır. |
 | İleri atlama | **Sıradakiler** bölümünden bir parça seç. Elle eklenen parçalar en üstte yer alır. |

@@ -32,6 +32,8 @@ async function prepareBundle(t, locale, savedSettings = {}, marketplaceCss, setu
   });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  // Keep CI offline. A failed font request must leave the title usable.
+  await page.route("https://cdn.jsdelivr.net/npm/@fontsource/**", route => route.abort());
   await page.route(albumArt, (route) => route.fulfill({
     contentType: "image/png",
     headers: { "Access-Control-Allow-Origin": "*" },
@@ -594,6 +596,54 @@ test("a entrada imersiva é gradual e o teclado só desenha o foco nos controles
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.keyboard.press("Control+Alt+KeyA");
   assert.equal(await page.locator(".aura-record").evaluate((node) => node.getAnimations().length), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("tipografia carrega só a fonte escolhida e preserva prévia, tamanho e fallback", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", { titleFont: "invalid", titleScale: 999 });
+  const requests = [];
+  await page.route("https://cdn.jsdelivr.net/npm/@fontsource/**", route => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  const select = page.getByRole("combobox", { name: "Title font" });
+  const size = page.getByRole("slider", { name: "Title size" });
+  const preview = page.locator('[data-aura="titlePreview"]');
+  const title = page.locator("#aura-title");
+  const px = locator => locator.evaluate(node => parseFloat(getComputedStyle(node).fontSize));
+  const open = () => page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.keyboard.press("Control+Alt+KeyA");
+  await open();
+  await page.getByText("Font unavailable. Using Georgia.").waitFor();
+  assert.equal(await select.inputValue(), "Shrikhand");
+  assert.equal(await select.locator("option").count(), 12);
+  assert.equal(await select.locator("optgroup").count(), 5);
+  assert.equal(await size.inputValue(), "100");
+  assert.equal(await preview.textContent(), "Faixa de teste");
+  assert.ok(requests.length && requests.every(url => url.includes("/shrikhand@")));
+  const before = await px(title);
+  const small = await px(preview);
+  await select.selectOption("Georgia");
+  await size.press("End");
+  assert.ok(await px(preview) > small);
+  await page.evaluate(() => {
+    const p = Spicetify.Player;
+    p.data.item = { ...p.data.item, name: "Magnolia", uri: "spotify:track:magnolia" };
+    p.dispatchEvent(new Event("songchange"));
+  });
+  assert.equal(await preview.textContent(), "Magnolia");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(previous => parseFloat(getComputedStyle(document.querySelector("#aura-title")).fontSize) > previous, before);
+  const prefs = await page.evaluate(() => JSON.parse(Spicetify.LocalStorage.get("aura:preferences")));
+  assert.equal(prefs.titleFont, "Georgia");
+  assert.equal(prefs.titleScale, 130);
+  await open();
+  await select.selectOption("Outfit");
+  await page.getByText("Font unavailable. Using Georgia.").waitFor();
+  assert.ok(requests.at(-1).includes("/outfit@"));
+  await page.locator('[data-aura="resetVisual"]').click();
+  assert.equal(await select.inputValue(), "Shrikhand");
+  assert.equal(await size.inputValue(), "100");
   assert.deepEqual(errors, []);
 });
 

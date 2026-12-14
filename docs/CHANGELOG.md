@@ -2,6 +2,16 @@
 
 **English** · [Português](pt-BR/CHANGELOG.md) · [Installation](../README.md#installation)
 
+## December 14, 2026 · Typography
+
+**v2026.12.14** · Open **Settings → Typography** to try 12 typefaces on the song that's playing. Shrikhand is the new default. Pick Georgia for the original look.
+
+- Set the title size from 70% to 130%. AURA remembers your choice and fits long titles beside the record.
+- Only the selected web font loads. If the download fails, the player uses Georgia.
+- Fixed a freeze when a title fell between two font sizes.
+
+[Preview the typography controls](media/after-hours/screens/typography.png)
+
 ## December 13, 2026 · Cinema Mode
 
 **v2026.12.13** · Play a track on this computer and open immersive mode. If Spotify offers its music video, **Cinema mode** appears under the title. Tracks without a clip keep the vinyl view.

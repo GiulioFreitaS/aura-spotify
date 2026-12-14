@@ -736,11 +736,18 @@
   box-shadow: 0 0 .7rem var(--aura-accent-color);
 }
 
+#aura-immersive :is(.aura-title, .aura-type-preview span) {
+  font-family: var(--aura-title-family, Georgia), Georgia, Cambria, serif;
+  font-weight: 400;
+  letter-spacing: var(--aura-title-spacing, -.055em);
+  font-size: calc(var(--aura-title-base) * var(--aura-title-metric, 1) * var(--aura-title-scale, 1));
+}
+
 #aura-immersive .aura-title {
+  --aura-title-base: clamp(2.4rem, 4.65vw, 5.65rem);
   margin: 0;
   color: var(--aura-paper);
-  font: 400 clamp(2.4rem, 4.65vw, 5.65rem)/1.05 Georgia, Cambria, serif;
-  letter-spacing: -.055em;
+  line-height: 1.05;
   overflow-wrap: normal;
   word-break: normal;
   text-wrap: balance;
@@ -1071,6 +1078,29 @@
 #aura-immersive .aura-setting-toggles + .aura-setting-options { margin-block-start: .65rem; }
 #aura-immersive .aura-settings button, #aura-immersive .aura-settings select { border-color: var(--aura-line); font-size: .85rem; }
 #aura-immersive .aura-settings select { background: #2b2531; }
+#aura-immersive #aura-title-font { flex: 1; max-width: 100%; }
+#aura-immersive .aura-type-preview {
+  --aura-title-base: 2rem;
+  display: grid;
+  align-items: center;
+  block-size: 4.6rem;
+  margin-block-start: .6rem;
+  padding-inline: .8rem;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--aura-accent) 12%, transparent), #0002);
+  border: 1px solid var(--aura-line);
+  border-radius: .85rem;
+  color: var(--aura-paper);
+}
+#aura-immersive .aura-type-preview span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#aura-immersive .aura-type-percent {
+  float: right;
+  color: var(--aura-accent);
+  font-variant-numeric: tabular-nums;
+}
 #aura-immersive .aura-settings input[type="color"] {
   inline-size: 2.6rem;
   block-size: 2.45rem;
@@ -1110,7 +1140,7 @@
   #aura-immersive .aura-hero { grid-template-columns: minmax(0, 1fr); gap: 1.45rem; padding-block: 1.8rem; }
   #aura-immersive .aura-turntable { width: min(calc(66% * var(--aura-disc-scale)), calc(14.5rem * var(--aura-disc-scale)), calc(33vh * var(--aura-disc-scale))); }
   #aura-immersive .aura-track { text-align: center; }
-  #aura-immersive .aura-title { font-size: clamp(2.15rem, 5vw, 4rem); line-height: 1.02; }
+  #aura-immersive .aura-title { --aura-title-base: clamp(2.15rem, 5vw, 4rem); line-height: 1.02; }
   #aura-immersive .aura-playback-state { margin-bottom: .65rem; }
   #aura-immersive .aura-artist { margin-top: .55rem; }
 }
