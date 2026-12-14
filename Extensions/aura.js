@@ -46,7 +46,7 @@
     cinema: ["Modo cinema", "Cinema mode", "Sinema modu"],
     vinyl: ["Voltar ao vinil", "Back to vinyl", "Plağa dön"],
     loadingVideo: ["Abrindo videoclipe…", "Opening music video…", "Video klip açılıyor…"],
-    videoError: ["O Spotify não conseguiu abrir o clipe. Tente novamente.", "Spotify couldn't open the music video. Try again.", "Spotify video klibi açamadı. Tekrar deneyin."],
+    videoError: ["O Spotify não conseguiu abrir o clipe. Tente novamente.", "Spotify couldn't open the music video. Try again.", "Spotify video klibi açamadı. Tekrar dene."],
     exit: ["Sair", "Exit", "Çık"],
     exitImmersive: ["Sair do modo imersivo", "Exit immersive mode", "Sürükleyici moddan çık"],
     searchSpotify: ["Buscar no Spotify", "Search Spotify", "Spotify'da ara"],
