@@ -3,7 +3,11 @@
   <img src="../media/after-hours/rooftop.webp" alt="AURA After Hours" width="100%">
 </picture>
 
-[English](../../README.md) · [Português](../pt-BR/README.md) · **Türkçe** · [Discord sunucumuza katıl](https://discord.gg/XuTTMnUaJ3)
+[English](../../README.md) · [Português](../pt-BR/README.md) · **Türkçe**
+
+<p align="center">
+  <a href="https://discord.gg/XuTTMnUaJ3"><img src="../media/after-hours/discord.svg" width="248" alt="Discord sunucumuza katıl"></a>
+</p>
 
 **Spotify masaüstü için bir pikap. Oynatıcıdan çıkmadan albüm seç, şarkı sözlerini takip et ve klip izle.**
 

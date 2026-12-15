@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="248" height="56" viewBox="0 0 248 56" role="img" aria-label="Discord">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .shine { animation: spin 12s linear infinite; transform-origin: 42px 24px }
+      .star { animation: glint 4s ease-in-out infinite }
+    }
+    @keyframes spin { to { transform: rotate(360deg) } }
+    @keyframes glint { 50% { opacity: .3 } }
+  </style>
+  <defs>
+    <clipPath id="pill"><rect x="1" y="1" width="246" height="54" rx="27"/></clipPath>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#092155"/><stop offset=".45" stop-color="#263e89"/>
+      <stop offset=".68" stop-color="#c15358"/><stop offset=".81" stop-color="#ff8736"/>
+    </linearGradient>
+    <linearGradient id="night">
+      <stop offset=".19" stop-color="#0a1436" stop-opacity="0"/>
+      <stop offset=".39" stop-color="#101933"/><stop offset="1" stop-color="#0a1025"/>
+    </linearGradient>
+    <linearGradient id="moon" x2=".25" y2="1">
+      <stop stop-color="#ff7131"/><stop offset="1" stop-color="#ffb23f"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#pill)">
+    <rect width="248" height="56" fill="url(#sky)"/>
+    <g fill="#ffedce">
+      <path class="star" d="M17 18l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM64 9l.7 3.3L68 13l-3.3.7L64 17l-.7-3.3L60 13l3.3-.7z"/>
+      <circle cx="24" cy="12" r=".9"/><circle cx="71" cy="25" r=".8"/><circle cx="8" cy="31" r=".6"/>
+    </g>
+    <circle cx="42" cy="24" r="16" fill="#ff8740" opacity=".12"/>
+    <circle cx="42" cy="24" r="13.5" fill="url(#moon)"/>
+    <g fill="none" stroke="#cc4322" stroke-width=".5" opacity=".55">
+      <circle cx="42" cy="24" r="6"/><circle cx="42" cy="24" r="8"/>
+      <circle cx="42" cy="24" r="10"/><circle cx="42" cy="24" r="12"/>
+    </g>
+    <path class="shine" d="M42 24L29.4 19a13.6 13.6 0 0 1 4.2-5.6zM42 24l12.6 5a13.6 13.6 0 0 1-4.2 5.6z" fill="#fff0bc" opacity=".43"/>
+    <circle cx="42" cy="24" r="1.3" fill="#461a22"/>
+    <path fill="#522947" d="M0 39h15v-6h8v8h8v-4h3v5h5v-2h4v4h5v-5h7v-7h7v7h21v17H0Z"/>
+    <path fill="#090f26" d="M0 32h10v9h5v-4h4v8h3V32h2v-3h1v-8h1v8h1v3h2v13h6v-2h3v7h6v-4h6v-4h4v5h4V36h5v5h5V30h6v12h8v14H0Z"/>
+    <path stroke="#ffb35b" stroke-dasharray="2 2" d="M5 35h5M6 38h4M23 35h5M23 38h5M23 42h5M31 48h7M45 48h4M51 44h3M59 39h3M59 42h3M69 34h4M69 37h4M69 42h4"/>
+    <rect width="248" height="56" fill="url(#night)"/>
+  </g>
+  <rect x="1" y="1" width="246" height="54" rx="27" stroke="#e89156" stroke-width="1.5" fill="none"/>
+  <!-- Discord glyph from https://github.com/simple-icons/simple-icons/blob/develop/icons/discord.svg -->
+  <path transform="translate(87 16)" fill="#fff" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/>
+  <text x="120" y="34" fill="#fff5df" font-family="Arial, Helvetica, sans-serif" font-size="18.5" font-weight="700" letter-spacing="-.5">Discord</text>
+  <path d="M209 34l12-12m-11 0h11v11" stroke="#ffab64" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -6,7 +6,11 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/after-hours/AURA-After-Hours.mp4">Play with sound</a> · <a href="https://discord.gg/XuTTMnUaJ3">Join our Discord</a> · <a href="docs/pt-BR/README.md">Português</a> · <a href="docs/tr/README.md">Türkçe</a>
+  <a href="docs/pt-BR/README.md">Português</a> · <a href="docs/tr/README.md">Türkçe</a>
+</p>
+
+<p align="center">
+  <a href="https://discord.gg/XuTTMnUaJ3"><img src="docs/media/after-hours/discord.svg" width="248" alt="Join our Discord"></a>
 </p>
 
 **AURA After Hours** is a Spicetify theme for Spotify desktop. The album cover spins like a record, with your library on the left and the queue on the right.

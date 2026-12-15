@@ -3,7 +3,11 @@
   <img src="../media/after-hours/rooftop.webp" alt="AURA After Hours" width="100%">
 </picture>
 
-[English](../../README.md) · **Português** · [Türkçe](../tr/README.md) · [Entre no nosso Discord](https://discord.gg/XuTTMnUaJ3)
+[English](../../README.md) · **Português** · [Türkçe](../tr/README.md)
+
+<p align="center">
+  <a href="https://discord.gg/XuTTMnUaJ3"><img src="../media/after-hours/discord.svg" width="248" alt="Entre no nosso Discord"></a>
+</p>
 
 **Um toca-discos pro Spotify no computador. Escolha um álbum, acompanhe a letra e veja o clipe sem sair do player.**
 
