@@ -36,6 +36,7 @@
   const THEME_ID = "aura-immersive";
   const IDLE_DELAY = 3600;
   const PLAYER_FALLBACK_DELAY = 500;
+  const PROGRESS_UPDATE_INTERVAL = 50;
   const MAX_LYRICS_OFFSET = 5000;
   const MAX_VIDEO_OFFSET = 300_000;
   const MAX_SAVED_OFFSETS = 60;
@@ -657,6 +658,8 @@
     let playing = false;
     let listening = false;
     let playerTimer;
+    let progressTimer;
+    let lastProgressSync = -Infinity;
     let lastPlayerEvent = 0;
     let lastExtras = -Infinity;
     let clockTimer;
@@ -781,12 +784,16 @@
 
     function syncProgress(forceExtras = false) {
       if (!immersiveActive() || document.hidden) return;
+      clearTimeout(progressTimer);
+      progressTimer = undefined;
+      lastProgressSync = performance.now();
       const state = readPlayerState();
       const track = trackFromState(state);
+      const changedTrack = current?.uri !== track?.uri;
       if (track !== current) syncTrack(track);
       cinema?.sync(state);
       syncPlayback(state);
-      if (drag?.slider !== ui.seek) paintProgress(playbackPosition(state), state?.speed);
+      if (drag?.slider !== ui.seek || changedTrack) paintProgress(playbackPosition(state), state?.speed);
       if (drag?.slider !== ui.volume) paintVolume(player.getVolume());
       const now = performance.now();
       if (forceExtras || now - lastExtras >= PLAYER_FALLBACK_DELAY) {
@@ -1132,7 +1139,6 @@
       showImage(ui.dockCover, cover);
       syncAccent();
       syncBackground();
-      paintProgress();
       if (changedTrack) {
         showControls();
         catalog?.markCurrent();
@@ -1149,8 +1155,16 @@
 
     function onPlayerEvent(event) {
       lastPlayerEvent = performance.now();
-      syncProgress(event?.type !== "onprogress");
-      if (stopQueue && event?.type === "songchange") syncQueue();
+      if (event?.type !== "onprogress") {
+        syncProgress(true);
+        if (stopQueue && event?.type === "songchange") syncQueue();
+        return;
+      }
+      // Read the latest player state once for a burst of progress events.
+      const delay = PROGRESS_UPDATE_INTERVAL - (lastPlayerEvent - lastProgressSync);
+      // Paused playback can still seek, including within a video intro.
+      if (!playing || delay <= 0) syncProgress();
+      else progressTimer ??= setTimeout(syncProgress, delay);
     }
 
     function observePlayer() {
@@ -1173,6 +1187,8 @@
         stopQueue?.();
         stopQueue = undefined;
         clearInterval(playerTimer);
+        clearTimeout(progressTimer);
+        progressTimer = undefined;
         clearTimeout(lyricsTimer);
         playing = false;
         dialog.removeAttribute("data-playing");

@@ -2,6 +2,13 @@
 
 **English** · [Português](pt-BR/CHANGELOG.md) · [Installation](../README.md#installation)
 
+## December 16, 2026 · Performance
+
+**v2026.12.16** · The Marketplace download for the AURA script is 38% smaller, down from 338 KB to 210 KB before compression.
+
+- During playback, AURA groups rapid progress events and uses the latest position to update the player. Pausing, changing songs and seeking while paused still update immediately.
+- In a simulated burst of 1,200 progress events, AURA read the track duration 15 times instead of 2,400. The progress bar reached the same final position.
+
 ## December 14, 2026 · Typography
 
 **v2026.12.14** · Open **Settings → Typography** to try 12 typefaces on the song that's playing. Shrikhand is the new default. Pick Georgia for the original look.

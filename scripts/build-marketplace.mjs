@@ -22,6 +22,7 @@ await build({
   format: "iife",
   platform: "browser",
   target: "chrome120",
+  minify: true,
   loader: { ".css": "text" },
   legalComments: "inline",
   banner: { js: "/*! AURA · https://github.com/GiulioFreitaS/aura-spotify\n" + yamlLicense.trim() + "\n*/" },

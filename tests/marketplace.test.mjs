@@ -1128,6 +1128,48 @@ test("a fila imersiva toca a ocorrência escolhida e mantém a sequência do Spo
   assert.deepEqual(errors, []);
 });
 
+test("o progresso agrupa eventos e aplica o último valor sem atrasar a pausa", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", {}, undefined, () => {
+    const player = Spicetify.Player;
+    const duration = player.getDuration;
+    globalThis.durationReads = 0;
+    player.getDuration = () => {
+      durationReads++;
+      return duration();
+    };
+    Spicetify.Platform.PlayerAPI = {
+      getState: () => ({ ...player.data, item: { ...player.data.item } }),
+    };
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator("#aura-immersive[data-playing]").waitFor();
+  await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-01-01T12:01:00Z"));
+  await page.evaluate(() => {
+    const player = Spicetify.Player;
+    durationReads = 0;
+    for (let step = 1; step <= 100; step++) {
+      player.getProgress = () => step * 180;
+      player.dispatchEvent(new Event("onprogress"));
+    }
+  });
+  await page.clock.runFor(60);
+  const seek = page.locator('[data-aura="seek"]');
+  assert.equal(await seek.inputValue(), "100");
+  assert.ok(await page.evaluate(() => durationReads <= 2));
+
+  await page.evaluate(() => {
+    const player = Spicetify.Player;
+    player.data.isPaused = true;
+    player.getProgress = () => 36_000;
+    player.dispatchEvent(new Event("onprogress"));
+    player.dispatchEvent(new Event("onplaypause"));
+  });
+  assert.equal(await seek.inputValue(), "200");
+  assert.equal(await page.locator("#aura-immersive[data-playing]").count(), 0);
+  assert.deepEqual(errors, []);
+});
+
 test("letras agendam as mudanças entre eventos do player e param ao pausar", { timeout: 20_000 }, async (t) => {
   const { page, errors } = await prepareBundle(t, "en-GB", { reduceMotion: false });
   await page.evaluate(() => {

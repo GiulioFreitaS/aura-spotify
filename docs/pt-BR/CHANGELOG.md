@@ -2,6 +2,13 @@
 
 [English](../CHANGELOG.md) · **Português** · [Instalação](README.md#instalação)
 
+## 16 de dezembro de 2026 · Desempenho
+
+**v2026.12.16** · O script do AURA no Marketplace ficou 38% menor, de 338 KB para 210 KB antes da compressão.
+
+- Durante a reprodução, o AURA agrupa avisos de progresso que chegam em sequência e usa a posição mais recente para atualizar o player. Pausar, trocar de faixa e avançar ou voltar com a música pausada continuam com resposta imediata.
+- Em uma simulação com 1.200 eventos de progresso, as consultas à duração da faixa caíram de 2.400 para 15. A barra chegou à mesma posição final.
+
 ## 14 de dezembro de 2026 · Tipografia
 
 **v2026.12.14** · Abra **Ajustes → Tipografia** e experimente 12 fontes com a música que está tocando. Shrikhand é a nova fonte padrão. Se preferir o visual original, escolha Georgia.
