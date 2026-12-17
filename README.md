@@ -48,7 +48,8 @@ Click a song in **Up next** to skip to it. Open **Lyrics** to put the words ther
 
 ![Spotify Home with the wallpaper behind the panels](docs/media/after-hours/screens/desktop.png)
 
-![Browsing saved albums and playlists](docs/media/after-hours/screens/library.png)
+![Browsing saved albums and playlists](<img width="1919" height="1027" alt="image" src="https://github.com/user-attachments/assets/c3ee3c41-e4dd-4c00-8afc-3feaa0b5eab9" />
+)
 
 </details>
 
