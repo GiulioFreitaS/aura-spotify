@@ -28,7 +28,7 @@
 
 ### Side A　/　Vinyl
 
-![Magnolia on the turntable with the next songs in the queue](docs/media/after-hours/screens/vinyl.png)
+![VOGUE on the turntable with the next songs in the queue](docs/media/after-hours/screens/vinyl.png)
 
 Click a song in **Up next** to skip to it. Open **Lyrics** to put the words there instead.
 

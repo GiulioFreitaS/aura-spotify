@@ -13,7 +13,7 @@
 
 [Instalar](#instalação) · [Modo cinema](#modo-cinema) · [Controles](#como-usar) · [Galeria](#demonstração) · [Atualizar](#atualizar) · [Novidades](CHANGELOG.md)
 
-![AURA tocando Magnolia com o vinil, a fila e os controles de reprodução](../media/after-hours/screens/vinyl.png)
+![AURA com VOGUE com o vinil, a fila e os controles de reprodução](../media/after-hours/screens/vinyl.png)
 
 ## Instalação
 
