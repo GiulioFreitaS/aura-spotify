@@ -228,19 +228,45 @@ export function createNativeLayout({
   const page = (pathname) => pathname?.startsWith("/search/") ? "/search" : pathname;
   let currentPath = history.location?.pathname;
   let pageFrame;
+  let pageTimer;
+  let pendingPage;
+
+  function cancelPage() {
+    cancelAnimationFrame(pageFrame);
+    clearTimeout(pageTimer);
+    motion.stop(pendingPage?.target);
+    pendingPage = undefined;
+    pageFrame = undefined;
+  }
+
+  function revealPage() {
+    pageFrame = undefined;
+    if (!pendingPage || !motion.active()) return;
+    const main = panels.main;
+    const view = main?.querySelector(".main-view-container__scroll-node-child");
+    const content = view ? view.firstElementChild : main?.querySelector("main, [role='main']");
+    if (!content) return;
+    // Spotify sometimes replaces the old route after the history callback.
+    // Only follow one replacement, never animate individual list updates.
+    if (pendingPage.target) {
+      motion.stop(pendingPage.target);
+      pendingPage.replaced = true;
+    }
+    pendingPage.target = content;
+    motion.reveal(content, { x: pendingPage.x, opacity: .72, duration: 320 });
+  }
+
   const unlisten = history.listen?.((entry, action) => {
     const path = entry?.location?.pathname ?? entry?.pathname ?? history.location?.pathname;
     if (!path || path === currentPath) return;
     const previous = currentPath;
     currentPath = path;
-    cancelAnimationFrame(pageFrame);
+    cancelPage();
     if (!albumTransition.navigate(previous, path) && motion.active() && page(path) !== page(previous)) {
-      pageFrame = requestAnimationFrame(() => {
-        const view = panels.main?.querySelector(".main-view-container__scroll-node-child");
-        const content = view?.firstElementChild ?? view ?? panels.main?.querySelector("main, [role='main']");
-        const returning = (entry?.action ?? action) === "POP";
-        motion.reveal(content, { x: returning ? -10 : 10 });
-      });
+      const returning = (entry?.action ?? action) === "POP";
+      pendingPage = { x: returning ? -10 : 10 };
+      pageTimer = setTimeout(() => { pendingPage = undefined; }, 550);
+      pageFrame = requestAnimationFrame(revealPage);
     }
   });
 
@@ -267,6 +293,9 @@ export function createNativeLayout({
       sizes.disconnect();
       for (const panel of Object.values(next).filter(Boolean)) sizes.observe(panel);
       panels = next;
+      if (changed.includes("main") && pendingPage && pageFrame === undefined && !pendingPage.replaced) {
+        pageFrame = requestAnimationFrame(revealPage);
+      }
     }
     const config = preferences();
     const supported = panels.root && panels.main;
@@ -286,6 +315,7 @@ export function createNativeLayout({
       syncClock();
     }
     if (config.reduceMotion || immersive?.open) {
+      cancelPage();
       albumTransition.cancel();
       motion.clear();
     }
@@ -316,7 +346,12 @@ export function createNativeLayout({
   const sizes = new ResizeObserver(schedule);
   const shownMenus = new WeakSet();
   const layoutChanges = new MutationObserver((records) => {
-    if (document.hidden || !changesLayout(records, panels.root)) return;
+    if (document.hidden) return;
+    if (pendingPage && !pendingPage.replaced && pageFrame === undefined && !pendingPage.target?.isConnected &&
+        records.some(record => record.addedNodes.length && panels.main?.contains(record.target))) {
+      pageFrame = requestAnimationFrame(revealPage);
+    }
+    if (!changesLayout(records, panels.root)) return;
     schedule();
     if (!motion.active()) return;
     let remaining = 4;
@@ -326,7 +361,7 @@ export function createNativeLayout({
         const popup = node.matches(MOTION_POPOVERS) ? node : node.querySelector(MOTION_POPOVERS);
         if (!popup || shownMenus.has(popup) || !visible(popup)) continue;
         shownMenus.add(popup);
-        motion.reveal(popup, { y: 5 });
+        motion.reveal(popup, { y: 6, zoom: .985, opacity: .7, duration: 230 });
         if (--remaining === 0) return;
       }
     }
@@ -338,12 +373,15 @@ export function createNativeLayout({
     clearTimeout(layoutTimer);
     layoutTimer = undefined;
     playCue = undefined;
-    if (document.hidden) albumTransition.cancel();
+    if (document.hidden) {
+      cancelPage();
+      albumTransition.cancel();
+    }
     else update();
   }, options);
   signal.addEventListener("abort", () => {
     clearTimeout(layoutTimer);
-    cancelAnimationFrame(pageFrame);
+    cancelPage();
     albumTransition.cancel();
     if (typeof unlisten === "function") unlisten();
     sizes.disconnect();

@@ -581,6 +581,76 @@ test("a transição de capas atende playlists e o movimento reduzido cancela os 
   assert.deepEqual(errors, []);
 });
 
+test("a navegação acompanha a montagem tardia e ignora digitação na busca", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", { reduceMotion: false });
+  await page.locator("#main").evaluate(root => {
+    root.innerHTML = '<div class="Root__top-container"><main id="main-view">' +
+      '<div class="main-view-container__scroll-node-child"><section>Home</section></div></main></div>';
+  });
+  await page.locator("html[data-aura-native-motion]").waitFor();
+  const result = await page.evaluate(async () => {
+    const frame = () => new Promise(requestAnimationFrame);
+    const history = Spicetify.Platform.History;
+    const old = document.querySelector("#main-view section");
+    history.navigate({ location: { pathname: "/collection" }, action: "PUSH" });
+    await frame();
+    const next = document.createElement("section");
+    old.replaceWith(next);
+    await frame();
+    await frame();
+    const opening = next.getAnimations()[0]?.effect.getKeyframes()[0].translate;
+    history.navigate({ pathname: "/artist/test" }, "PUSH");
+    history.navigate({ pathname: "/search" }, "POP");
+    await frame();
+    const back = next.getAnimations().map(animation => animation.effect.getKeyframes()[0].translate);
+    history.navigate({ pathname: "/search/a" }, "PUSH");
+    history.navigate({ pathname: "/search/au" }, "PUSH");
+    await frame();
+    return { opening, back, typing: next.getAnimations().length };
+  });
+  assert.deepEqual(result, { opening: "10px", back: ["-10px"], typing: 0 });
+  assert.deepEqual(errors, []);
+});
+
+test("o destaque acompanha a aba imersiva e respeita a navegação compacta e o movimento reduzido", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false });
+  await page.evaluate(() => {
+    Spicetify.Platform.LibraryAPI = {
+      getContents: () => ({ items: [{ name: "Mix", uri: "spotify:playlist:mix" }] }),
+      getTracks: () => ({ items: [{ name: "Song", uri: "spotify:track:s" }] }),
+    };
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  const nav = page.locator(".aura-nav");
+  await nav.locator('[data-aura="library"]').click();
+  await page.locator(".aura-catalog-card").waitFor();
+  const state = await nav.evaluate(async node => {
+    const list = document.querySelector(".aura-catalog-list");
+    const switchTo = async key => {
+      node.querySelector('[data-aura="' + key + '"]').click();
+      await Promise.resolve();
+      return list.getAnimations().map(a => a.effect.getKeyframes()[0].translate);
+    };
+    const forward = await switchTo("favorites");
+    const back = await switchTo("library");
+    const highlight = getComputedStyle(node, "::before");
+    return { forward, back, row: highlight.getPropertyValue("--row").trim(),
+      duration: highlight.transitionDuration, height: parseFloat(highlight.height), button: node.firstElementChild.offsetHeight };
+  });
+  assert.deepEqual(state.forward, ["14px"]);
+  assert.deepEqual(state.back, ["-14px"]);
+  assert.equal(state.row, "2");
+  assert.equal(state.duration, "0.34s");
+  assert.ok(Math.abs(state.height - state.button) < 1);
+  const highlight = () => nav.evaluate(node => getComputedStyle(node, "::before").content);
+  await page.setViewportSize({ width: 650, height: 780 });
+  assert.equal(await highlight(), "none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  assert.equal(await highlight(), "none");
+  assert.deepEqual(errors, []);
+});
+
 test("a entrada imersiva é gradual e o teclado só desenha o foco nos controles", { timeout: 20_000 }, async (t) => {
   const { page, errors } = await prepareBundle(t, "en-GB", { reduceMotion: false });
   await page.keyboard.press("Control+Alt+KeyA");
@@ -588,6 +658,13 @@ test("a entrada imersiva é gradual e o teclado só desenha o foco nos controles
   const duration = await page.locator(".aura-record").evaluate((node) =>
     node.getAnimations().some((a) => a.effect.getTiming().duration >= 750));
   assert.ok(duration);
+  assert.equal(await page.locator('.aura-disc [data-aura="cover"]').getAttribute("src"), albumArt);
+  assert.equal(await page.locator(".aura-disc").evaluate(node => getComputedStyle(node).animationPlayState), "running");
+  await page.evaluate(() => {
+    Spicetify.Player.data.isPaused = true;
+    Spicetify.Player.dispatchEvent(new Event("onplaypause"));
+  });
+  assert.equal(await page.locator(".aura-disc").evaluate(node => getComputedStyle(node).animationPlayState), "paused");
   await page.keyboard.press("KeyK");
   assert.equal(await title.evaluate((node) => document.activeElement === node && getComputedStyle(node).outlineStyle === "none"), true);
   await page.keyboard.press("Tab");
@@ -892,7 +969,7 @@ test("o catálogo imersivo abre álbuns, playlists e curtidas sem mudar de pági
       getContents: ({ filters }) => ({ items: filters ? [filters[0] === "album" ? album : playlist] : [album, playlist] }),
       getTracks: ({ offset, limit }) => ({
         items: Array.from({ length: offset ? 1 : limit }, (_, index) =>
-          ({ ...song, name: "Liked " + (offset + index) })), totalLength: limit + 1,
+          ({ ...song, name: "Liked " + (offset + index), album: { images: [{ url: art }] } })), totalLength: limit + 1,
       }),
     };
     Platform.PlaylistAPI = { getContents: (uri) => uri === playlist.uri ? { items: [{ ...song, uid: "copy" }] } : null };
@@ -910,6 +987,12 @@ test("o catálogo imersivo abre álbuns, playlists e curtidas sem mudar de pági
   await click("library");
   await cards.first().waitFor();
   assert.equal(await cards.count(), 2);
+  assert.deepEqual(await cards.evaluateAll(nodes => nodes.map(n => n.dataset.kind)), ["album", "playlist"]);
+  assert.equal(await cards.locator(".aura-sleeve").count(), 2);
+  assert.equal(await cards.first().locator(".aura-sleeve-disc img").getAttribute("src"), albumArt);
+  assert.equal(await cards.last().locator(".aura-sleeve-disc").count(), 0);
+  assert.equal(await page.locator('[data-aura="catalogCount"]').textContent(), "2 items");
+  assert.equal(await page.locator(".aura-record-case").isVisible(), true);
   await cards.first().click();
   await tracks.first().waitFor();
   assert.match(await tracks.first().textContent(), /Song SArtist1:00/);
@@ -924,12 +1007,20 @@ test("o catálogo imersivo abre álbuns, playlists e curtidas sem mudar de pági
   await click("favorites");
   await tracks.first().waitFor();
   assert.equal(await tracks.count(), 32);
+  const pagination = page.locator('[data-aura="catalogRange"]');
+  assert.equal(await pagination.textContent(), "1/2");
+  assert.equal(await page.locator('[data-aura="catalogCount"]').textContent(), "33 songs");
+  assert.equal(await page.locator(".aura-record-case").isVisible(), false);
+  assert.equal(await page.locator(".aura-liked-art img").count(), 1);
   await click("catalogNext");
+  assert.equal(await pagination.textContent(), "2/2");
   await page.getByText("Liked 32", { exact: true }).click();
   await click("catalogPrev");
+  assert.equal(await pagination.textContent(), "1/2");
   await page.getByText("Liked 0", { exact: true }).waitFor();
   await click("now");
   await page.locator("#aura-title").waitFor();
+  assert.equal(await page.locator(".aura-liked-art img").count(), 0);
   const { routes, plays } = await page.evaluate(() => ({ routes: globalThis.routes, plays: globalThis.plays }));
   assert.deepEqual(routes, []);
   assert.deepEqual(plays.map(([uri]) => uri), ["spotify:album:a", "spotify:playlist:p", "spotify:collection:tracks"]);
@@ -992,6 +1083,61 @@ test("o progresso do player fica em uma camada separada do vidro do menu", { tim
   assert.deepEqual(errors, []);
 });
 
+test("o disco sai da capa, retorna à mesma posição e cancela ao trocar de aba", { timeout: 25_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", { reduceMotion: false });
+  await page.evaluate(() => {
+    const tracks = { items: [{ uri: "spotify:track:1", name: "Track", durationMs: 180000 }], totalCount: 1 };
+    Spicetify.Platform.LibraryAPI = {
+      getContents: () => ({ items: Array.from({ length: 22 }, (_, i) =>
+        ({ name: "Record " + i, uri: "spotify:" + (i === 20 ? "playlist" : "album") + ":" + i })) }),
+      getTracks: () => tracks,
+    };
+    Spicetify.GraphQL = { Definitions: { queryAlbumTracks: {} }, Request: () => ({ data: { albumUnion: { tracks } } }) };
+    Spicetify.Platform.PlaylistAPI = { getContents: () => tracks };
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="library"]').click();
+  await page.locator(".aura-catalog-card").first().waitFor();
+  const result = await page.evaluate(async () => {
+    const body = document.querySelector(".aura-catalog-body");
+    const cards = () => body.querySelectorAll(".aura-catalog-card");
+    const flying = () => document.querySelector(".aura-release-disc.aura-in-flight");
+    const finish = async () => {
+      document.querySelectorAll(".aura-in-flight").forEach(node => node.getAnimations().forEach(a => a.finish()));
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    };
+    body.scrollTop = body.scrollHeight;
+    const scroll = body.scrollTop;
+    cards()[19].click();
+    await Promise.resolve();
+    const start = flying().getAnimations()[0].effect.getTiming().direction;
+    const album = !!flying().querySelector(".aura-release-center") &&
+      !document.querySelector(".aura-fan-leaf");
+    await finish();
+    const stats = document.querySelector('[data-aura="releaseStats"]').textContent;
+    document.querySelector('[data-aura="catalogBack"]').click();
+    const back = flying().getAnimations()[0].effect.getTiming().direction;
+    const restored = body.scrollTop === scroll && document.activeElement === cards()[19];
+    cards()[20].click();
+    const playlist = !!flying().querySelector(".aura-release-center") &&
+      document.querySelectorAll(".aura-fan-leaf").length === 2;
+    document.querySelector('[data-aura="catalogBack"]').click();
+    const reverseFan = Array.from(document.querySelectorAll(".aura-fan-leaf"),
+      leaf => leaf.getAnimations()[0].effect.getTiming().direction);
+    document.querySelector('[data-aura="favorites"]').click();
+    return { start, stats, back, restored, album, playlist, reverseFan, remaining: document.querySelectorAll(".aura-in-flight").length };
+  });
+  assert.deepEqual(result, { start: "normal", stats: "1 song · 3 min", back: "reverse", restored: true,
+    album: true, playlist: true, reverseFan: ["reverse", "reverse"], remaining: 0 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator('[data-aura="library"]').click();
+  await page.locator(".aura-catalog-card").first().click();
+  assert.equal(await page.locator(".aura-in-flight").count(), 0);
+  assert.equal(await page.locator(".aura-release-print").evaluate(node => node.getAnimations().length), 0);
+  assert.deepEqual(errors, []);
+});
+
 test("os banners usam a maior capa, acompanham a navegação e admitem capas ausentes", { timeout: 20_000 }, async (t) => {
   const { page, errors } = await prepareBundle(t, "en-GB");
   await page.route(albumArt + "-playlist", (route) => route.fulfill({ contentType: "image/png", body: wallpaper }));
@@ -1018,14 +1164,24 @@ test("os banners usam a maior capa, acompanham a navegação e admitem capas aus
   await cards.first().click();
   await banner.locator("img:visible").waitFor();
   assert.equal(await banner.locator("img").getAttribute("src"), albumArt);
+  assert.equal(await page.locator(".aura-release-center img").getAttribute("src"), albumArt);
   await page.keyboard.press("Escape");
   assert.equal(await banner.locator("img").count(), 0);
   await cards.nth(1).click();
   await banner.locator("img:visible").waitFor();
   assert.equal(await banner.locator("img").getAttribute("src"), albumArt + "-playlist");
+  assert.equal(await page.locator(".aura-release-print img:not(.aura-release-tint)").count(), 0);
+  assert.equal(await page.locator(".aura-release-center img").getAttribute("src"), albumArt + "-playlist");
+  assert.equal(await page.locator(".aura-release-center").textContent(), "");
   for (const width of [1440, 940, 390]) {
     await page.setViewportSize({ width, height: 820 });
     const art = await banner.boundingBox();
+    const cover = await page.locator(".aura-release-center img").evaluate(async img => {
+      await img.decode();
+      const style = getComputedStyle(img);
+      return [style.borderRadius, style.objectFit, img.offsetWidth === img.offsetHeight];
+    });
+    assert.deepEqual(cover, ["50%", "cover", true]);
     const title = await page.locator("#aura-catalog-title").boundingBox();
     assert.ok(title.x >= art.x && title.x + title.width <= art.x + art.width + 1);
     assert.ok(title.y >= art.y && title.y + title.height <= art.y + art.height + 1);
@@ -1038,6 +1194,7 @@ test("os banners usam a maior capa, acompanham a navegação e admitem capas aus
     await cards.nth(index).click();
     await banner.waitFor({ state: "hidden" });
     assert.equal(await banner.locator("img").count(), 0);
+    await page.locator(".aura-release-center:empty").waitFor();
     await page.locator('[data-aura="catalogBack"]').click();
   }
   assert.deepEqual(errors, []);
@@ -1077,6 +1234,7 @@ test("avançar na fila reaproveita as linhas e anima só a faixa promovida", { t
     data.nextItems = Array.from({ length: 50 }, (_, i) => ({ ...data.item, uid: String(i), name: "Item " + i }));
   });
   await page.keyboard.press("Control+Alt+KeyA");
+  assert.equal(await page.locator('[data-aura="queueCount"]').textContent(), "50");
   const result = await page.locator('[data-aura="queueTracks"]').evaluate((list) => {
     const before = Array.from(list.children);
     const player = Spicetify.Player;

@@ -2,6 +2,14 @@
 
 [English](../CHANGELOG.md) · **Português** · [Instalação](README.md#instalação)
 
+## 17 de dezembro de 2026 · AURA — In Motion
+
+**v2026.12.17** · Ao abrir um álbum, o vinil ganha as cores da capa, desliza para fora dela e gira até ficar ao lado das faixas. Nas playlists, as capas se abrem em leque. Ao voltar à Biblioteca, a animação faz o caminho inverso.
+
+- A Biblioteca e as Músicas Curtidas ganharam um novo visual e paginação mais simples. Álbuns e playlists agora exibem um disco giratório e capas em alta resolução.
+- Um indicador desliza entre as opções do menu imersivo. As transições entre páginas e abas ficaram mais suaves, e os botões respondem ao cursor e ao clique com luz e sombra.
+- A fila de reprodução ganhou um novo layout. O AURA também agrupa atualizações do cursor e respeita a preferência por movimento reduzido.
+
 ## 16 de dezembro de 2026 · Desempenho
 
 **v2026.12.16** · O script do AURA no Marketplace ficou 38% menor, de 338 KB para 210 KB antes da compressão.

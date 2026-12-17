@@ -2,6 +2,14 @@
 
 **English** · [Português](pt-BR/CHANGELOG.md) · [Installation](../README.md#installation)
 
+## December 17, 2026 · AURA — In Motion
+
+**v2026.12.17** · Open an album and a vinyl record tinted to match the artwork slips out of its sleeve and spins into place beside the tracks. Open a playlist and the covers fan out. Head back to your Library and the motion reverses.
+
+- Browse a redesigned Library and Liked Songs, with simpler page controls. Album and playlist views pair a spinning record with high-resolution artwork.
+- A sliding highlight follows you through the immersive menu. Pages and tabs ease into view, and buttons catch the light as you move the pointer or press down.
+- The play queue has a new layout. AURA also batches pointer updates and respects reduced motion.
+
 ## December 16, 2026 · Performance
 
 **v2026.12.16** · The Marketplace download for the AURA script is 38% smaller, down from 338 KB to 210 KB before compression.

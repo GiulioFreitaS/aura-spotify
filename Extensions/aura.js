@@ -57,6 +57,11 @@
     lyrics: ["Letras", "Lyrics", "Şarkı sözleri"],
     library: ["Biblioteca", "Library", "Kitaplığın"],
     likedSongs: ["Músicas curtidas", "Liked Songs", "Beğenilen Şarkılar"],
+    songCount: ["músicas", "songs", "şarkı"],
+    singleSong: ["música", "song", "şarkı"],
+    libraryItems: ["itens", "items", "öğe"],
+    tracksHeading: ["Faixas", "Tracks", "Parçalar"],
+    libraryItem: ["item", "item", "öğe"],
     all: ["Tudo", "All", "Tümü"],
     albums: ["Álbuns", "Albums", "Albümler"],
     playlists: ["Playlists", "Playlists", "Çalma listeleri"],
@@ -238,15 +243,30 @@
             <div class="aura-catalog-bar">
               <div class="aura-catalog-banner" data-aura="catalogBanner" aria-hidden="true" hidden></div>
               <button type="button" data-aura="catalogBack" aria-label="${text.back}" title="${text.back}">‹</button>
+              <span class="aura-release-kind" data-aura="releaseKind" hidden></span>
+              <div class="aura-release-disc" data-aura="releaseDisc" aria-hidden="true" hidden>
+                <div class="aura-release-print" data-aura="releasePrint"></div>
+                <div class="aura-release-center" data-aura="releaseCenter"></div>
+              </div>
+              <span class="aura-record-case" aria-hidden="true"><span></span></span>
               <div class="aura-catalog-heading">
                 <span data-aura="catalogInfo" hidden></span>
                 <h1 class="aura-catalog-title" id="aura-catalog-title" data-aura="catalogTitle" tabindex="-1"></h1>
+                <span data-aura="catalogCount" hidden></span>
+              </div>
+              <div class="aura-liked-art" data-aura="likedArt" aria-hidden="true" hidden>
+                <span data-aura="likedCovers"></span>
+                <span class="aura-icon" data-icon="heart-active"></span>
               </div>
               <div class="aura-catalog-filters" data-aura="catalogFilters" hidden>
                 <button type="button" data-filter="all">${text.all}</button>
                 <button type="button" data-filter="album">${text.albums}</button>
                 <button type="button" data-filter="playlist">${text.playlists}</button>
               </div>
+            </div>
+            <div class="aura-release-heading" data-aura="releaseHeading" hidden>
+              <strong>${text.tracksHeading}</strong>
+              <span data-aura="releaseStats"></span>
             </div>
             <div class="aura-catalog-body" data-aura="catalogBody">
               <div class="aura-catalog-status" role="status" data-aura="catalogStatus"></div>
@@ -255,14 +275,14 @@
             </div>
             <div class="aura-catalog-pages" data-aura="catalogPages" hidden>
               <button type="button" data-aura="catalogPrev" aria-label="${text.previousPage}" title="${text.previousPage}">‹</button>
-              <span data-aura="catalogRange"></span>
+              <span data-aura="catalogRange" aria-live="polite"></span>
               <button type="button" data-aura="catalogNext" aria-label="${text.nextPage}" title="${text.nextPage}">›</button>
             </div>
           </div>
         </section>
         <aside class="aura-wing aura-wing-right aura-glass" data-aura="side" aria-label="${text.queueAndLyrics}">
           <section class="aura-queue" data-aura="queue" aria-labelledby="aura-queue-title">
-            <h2 id="aura-queue-title"><span class="aura-icon" data-icon="queue" aria-hidden="true"></span>${text.upNext}</h2>
+            <h2 id="aura-queue-title"><span class="aura-icon" data-icon="queue" aria-hidden="true"></span>${text.upNext}<span data-aura="queueCount" aria-hidden="true" hidden></span></h2>
             <p class="aura-queue-empty" data-aura="queueStatus" hidden></p>
             <div class="aura-queue-scroll" data-aura="queueScroll" role="region" aria-label="${text.playbackQueue}" tabindex="0" hidden>
               <div data-aura="queueManualGroup" hidden>
@@ -620,12 +640,20 @@
       "skip-back": "⏮", "skip-forward": "⏭", volume: "◖", "volume-off": "◖×",
     };
 
+    const iconTemplates = new Map();
     function drawIcon(node, name) {
       if (node.dataset.currentIcon === name) return;
       node.dataset.currentIcon = name;
       const body = icons?.[name];
       if (body) {
-        node.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">' + body + "</svg>";
+        let svg = iconTemplates.get(name);
+        if (!svg) {
+          const template = document.createElement("template");
+          template.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">' + body + "</svg>";
+          svg = template.content.firstElementChild;
+          iconTemplates.set(name, svg);
+        }
+        node.replaceChildren(svg.cloneNode(true));
       } else node.textContent = iconFallbacks[name] ?? "";
     }
 
@@ -663,7 +691,7 @@
     let lastPlayerEvent = 0;
     let lastExtras = -Infinity;
     let clockTimer;
-    let pointerTimer;
+    let pointerFrame;
     let pointerX;
     let pointerY;
     let idleTimer;
@@ -962,6 +990,8 @@
           queueSnapshot.manual.length !== manual.length || queueSnapshot.next.length !== next.length) {
         updateText(ui.queueStatus, status);
         ui.queueStatus.hidden = !status;
+        ui.queueCount.hidden = Boolean(status);
+        updateText(ui.queueCount, String(manual.length + next.length));
         ui.queueScroll.hidden = Boolean(status);
         ui.queueManualGroup.hidden = !manual.length;
         ui.queueNextGroup.hidden = !next.length;
@@ -1213,8 +1243,8 @@
     }
 
     function resetParallax() {
-      clearTimeout(pointerTimer);
-      pointerTimer = undefined;
+      cancelAnimationFrame(pointerFrame);
+      pointerFrame = undefined;
       ui.turntable.style.removeProperty("--aura-drift-x");
       ui.turntable.style.removeProperty("--aura-drift-y");
     }
@@ -1224,15 +1254,15 @@
           !ui.settings.hidden || catalogMode || stacked.matches) return;
       pointerX = event.clientX;
       pointerY = event.clientY;
-      if (pointerTimer !== undefined) return;
-      pointerTimer = setTimeout(() => {
-        pointerTimer = undefined;
+      if (pointerFrame !== undefined) return;
+      pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = undefined;
         const strength = prefs.depth / 100;
         const x = (pointerX / dialog.clientWidth - .5) * 15 * strength;
         const y = (pointerY / dialog.clientHeight - .5) * 11 * strength;
         ui.turntable.style.setProperty("--aura-drift-x", x.toFixed(2) + "px");
         ui.turntable.style.setProperty("--aura-drift-y", y.toFixed(2) + "px");
-      }, 40);
+      });
     }
 
     function applyVisualRanges(visual) {
@@ -1329,7 +1359,7 @@
       if (dialog.open) {
         showControls();
         ui.title.focus({ preventScroll: true });
-        immersiveMotion?.reveal(ui.hero, { y: 8 });
+        immersiveMotion?.reveal(ui.hero, { x: -12, opacity: .72, duration: 320 });
       }
     }
 
@@ -1352,8 +1382,11 @@
           if (catalogMode !== mode || lifetime.signal.aborted || catalog) return;
           catalog = createCatalog({
             spicetify, ui, text, artworkUrl, drawIcon, control, hideCatalog,
+            motion: immersiveMotion,
             currentUri: () => current?.uri,
-            reveal: () => immersiveMotion?.reveal(ui.catalogList, { y: 8 }),
+            reveal: (direction) => immersiveMotion?.reveal(ui.catalogList, {
+              x: direction * 14, opacity: .68, duration: 310,
+            }),
           });
         } catch {
           if (catalogMode === mode) ui.catalogStatus.textContent = text.catalogError;

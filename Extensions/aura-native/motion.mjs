@@ -1,4 +1,4 @@
-const EASE = "cubic-bezier(.22, .65, .32, 1)";
+const EASE = "cubic-bezier(.22, .8, .25, 1)";
 const MAX_EFFECTS = 12;
 
 function center(target) {
@@ -167,5 +167,5 @@ export function createMotion({ host, signal, enabled }) {
     clear();
     layer?.remove();
   }, { once: true });
-  return { wave, fly, moveArtwork, reveal, clear, active };
+  return { wave, fly, moveArtwork, reveal, animate, stop, clear, active };
 }
