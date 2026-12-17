@@ -44,7 +44,7 @@ Click a song in **Up next** to skip to it. Open **Lyrics** to put the words ther
 <details>
 <summary>More screenshots</summary>
 
-[Home](docs/media/after-hours/screens/desktop.png) · [Album](docs/media/after-hours/screens/album.png) · [Library](<img width="1919" height="1027" alt="image" src="https://github.com/user-attachments/assets/f245c218-a067-4bca-be4f-fb8a717f954a" />) · [Lyrics](docs/media/after-hours/screens/lyrics.png) · [Settings](docs/media/after-hours/screens/typography.png)
+[Home](docs/media/after-hours/screens/desktop.png) · [Album](docs/media/after-hours/screens/album.png) · [Library](docs\media\after-hours\screens\library.png) · [Lyrics](docs/media/after-hours/screens/lyrics.png) · [Settings](docs/media/after-hours/screens/typography.png)
 
 ![Spotify Home with the wallpaper behind the panels](docs/media/after-hours/screens/desktop.png)
 
