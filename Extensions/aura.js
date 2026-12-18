@@ -1773,8 +1773,10 @@
     import("./node_modules/aura-native/cinema.mjs").then(({ createCinema }) => {
       if (lifetime.signal.aborted) return;
       cinema = createCinema({
-        dialog, ui, player: spicetify.Platform.PlayerAPI ?? player.origin,
-        connect: spicetify.Platform.ConnectDevicesAPI ?? spicetify.Platform.ConnectAPI,
+        dialog, ui,
+        getPlayer: () => typeof spicetify.Platform.PlayerAPI?.sendSignal === "function"
+          ? spicetify.Platform.PlayerAPI : player.origin,
+        getConnect: () => spicetify.Platform.ConnectDevicesAPI ?? spicetify.Platform.ConnectAPI,
         readState: readPlayerState, setView: setCinemaView, signal: lifetime.signal,
       });
       if (immersiveActive()) cinema.sync(readPlayerState());

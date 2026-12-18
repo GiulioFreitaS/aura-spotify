@@ -102,7 +102,9 @@ async function prepareBundle(t, locale, savedSettings = {}, marketplaceCss, setu
       },
     };
   }, { artwork: albumArt, locale, savedSettings });
-  if (setup) await page.evaluate(setup);
+  if (setup) {
+    for (const init of [setup].flat()) await page.evaluate(init);
+  }
   await page.addScriptTag({ content: bundle });
 
   await page.locator("#aura-immersive").waitFor({ state: "attached" });
@@ -815,6 +817,75 @@ test("a introdução usa o relógio do vídeo, guarda o primeiro verso e preserv
   assert.equal(await page.locator('[data-aura="trackOffsetValue"]').textContent(), "+23.5 s");
   await page.getByRole("button", { name: "Restore the default delay" }).click();
   assert.deepEqual(await saved(), { "spotify:track:auratest": -300 });
+  assert.deepEqual(errors, []);
+});
+
+test("cinema detecta o envio de sinais se a API ficar pronta depois do AURA", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR");
+  await page.keyboard.press("Control+Alt+KeyA");
+  const button = page.locator('[data-aura="cinemaOpen"]');
+  assert.equal(await button.isVisible(), false);
+  await page.evaluate(() => { globalThis.remote = true; });
+  await page.evaluate(videoFixture);
+  assert.equal(await button.isVisible(), false);
+  await page.evaluate(() => {
+    globalThis.remote = false;
+    updatePlayer(Spicetify.Player.data.item, ["switch-to-video"]);
+  });
+  await button.waitFor({ timeout: 2500 });
+  await button.click();
+  await page.locator("[data-aura-video]:popover-open").waitFor({ timeout: 2500 });
+  await page.keyboard.press("Escape");
+  assert.deepEqual(await page.evaluate(() => sent), ["switch-to-video", "switch-to-audio"]);
+  assert.deepEqual(errors, []);
+});
+
+test("cinema aceita sendSignal da origem quando a API da plataforma só lê o estado", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", {}, undefined, [videoFixture, () => {
+    Spicetify.Player.origin = Spicetify.Platform.PlayerAPI;
+    Spicetify.Platform.PlayerAPI = { getState: Spicetify.Player.origin.getState };
+  }]);
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="cinemaOpen"]').click({ timeout: 2500 });
+  await page.locator("[data-aura-video]:popover-open").waitFor({ timeout: 2500 });
+  assert.deepEqual(await page.evaluate(() => sent), ["switch-to-video"]);
+  assert.deepEqual(errors, []);
+});
+
+test("cinema não fecha ao receber uma atualização sem sinais durante o carregamento", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", {}, undefined, videoFixture);
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.evaluate(() => { globalThis.media = document.querySelector("video"); media.remove(); });
+  await page.locator('[data-aura="cinemaOpen"]').click();
+  await page.evaluate(() => {
+    const item = Spicetify.Player.data.item;
+    updatePlayer(item, []);
+    document.querySelector(".VideoPlayer__container").append(media);
+    updatePlayer(item, ["switch-to-audio"]);
+  });
+  await page.locator("[data-aura-video]:popover-open").waitFor({ timeout: 2500 });
+  assert.deepEqual(await page.evaluate(() => sent), ["switch-to-video"]);
+  assert.deepEqual(errors, []);
+});
+
+test("cinema respeita bloqueios e o prazo original mesmo se os sinais sumirem", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", {}, undefined, videoFixture);
+  await page.clock.install();
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.evaluate(() => { document.querySelector("video").remove(); });
+  await page.locator('[data-aura="cinemaOpen"]').click();
+  await page.evaluate(() => updatePlayer(Spicetify.Player.data.item, [], {
+    "switch-to-video": { reasons: ["not_supported_by_device"] },
+  }));
+  assert.equal(await page.locator(".aura-hero").isVisible(), true);
+  await page.evaluate(() => updatePlayer(Spicetify.Player.data.item, ["switch-to-audio"]));
+  await page.locator('[data-aura="cinemaOpen"]').click();
+  await page.clock.fastForward(9000);
+  await page.evaluate(() => updatePlayer(Spicetify.Player.data.item, []));
+  assert.equal(await page.locator('[data-aura="videoStatus"]').isVisible(), true);
+  await page.clock.fastForward(3500);
+  assert.equal(await page.locator(".aura-hero").isVisible(), true);
+  assert.deepEqual(await page.evaluate(() => sent), ["switch-to-video"]);
   assert.deepEqual(errors, []);
 });
 

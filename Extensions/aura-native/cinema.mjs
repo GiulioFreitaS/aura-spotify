@@ -51,22 +51,25 @@ function project(surface, screen, dialog) {
   }
 }
 
-export function createCinema({ dialog, ui, player, connect, readState, setView, signal }) {
+export function createCinema({ dialog, ui, getPlayer, getConnect, readState, setView, signal }) {
   let session;
   let projected;
   let timeout;
   let restoreTimer;
   let lastSong;
-  const supported = typeof player?.sendSignal === "function" && typeof HTMLElement.prototype.showPopover === "function";
+  const supportsPopover = typeof HTMLElement.prototype.showPopover === "function";
 
   function isRemote() {
     // The phone can advertise switch-to-video even when the desktop has no video.
+    const connect = getConnect();
     const device = connect?.getActiveDevice?.() ?? connect?.getConnectState?.()?.activeDevice;
     return device?.isLocal === false;
   }
 
   function availableMode(state) {
-    return supported && !isRemote() ? videoMode(state) : null;
+    // Spicetify can finish wiring the native APIs after the theme mounts.
+    if (!supportsPopover || typeof getPlayer()?.sendSignal !== "function" || isRemote()) return null;
+    return videoMode(state);
   }
 
   function restoreAudio(previous) {
@@ -74,7 +77,7 @@ export function createCinema({ dialog, ui, player, connect, readState, setView, 
     if (session || songId(state?.item ?? state?.track) !== previous.song || availableMode(state) !== "video") return false;
     const onError = () => { if (!session && lastSong === previous.song) ui.cinemaError.hidden = false; };
     try {
-      Promise.resolve(player.sendSignal(AUDIO)).catch(onError);
+      Promise.resolve(getPlayer().sendSignal(AUDIO)).catch(onError);
     } catch { onError(); }
     return true;
   }
@@ -122,6 +125,10 @@ export function createCinema({ dialog, ui, player, connect, readState, setView, 
     if (!session) return;
     if (!mode && isRemote()) return leave(false);
     if (!track && !session.started) return;
+    // A partial update while the video mounts must not cancel the switch.
+    // Keep the original loading deadline and still honor explicit restrictions.
+    if (session.started && !projected && song === session.song && !state?.signals?.length &&
+        !state?.restrictions?.disallowSignals?.[AUDIO] && !state?.restrictions?.disallowSignals?.[VIDEO]) return;
     if (song !== session.song || (session.started && mode !== "video")) {
       leave(false);
       return;
@@ -160,7 +167,7 @@ export function createCinema({ dialog, ui, player, connect, readState, setView, 
     watchLoading();
     if (!attempt.switched) return sync(state);
     try {
-      Promise.resolve(player.sendSignal(VIDEO)).catch(() => fail(attempt));
+      Promise.resolve(getPlayer().sendSignal(VIDEO)).catch(() => fail(attempt));
     } catch { fail(attempt); }
   }
 
