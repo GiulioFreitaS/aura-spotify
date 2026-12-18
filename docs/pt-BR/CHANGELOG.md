@@ -2,6 +2,19 @@
 
 [English](../CHANGELOG.md) · **Português** · [Instalação](README.md#instalação)
 
+## 17 de dezembro de 2026 · AURA — In Motion · Hotfix
+
+**v2026.12.17.1** · Correções de bugs e estabilidade.
+
+- **Vinil** — Corrigida a rotação durante falhas de leitura do player ou do dispositivo no Cinema.
+- **Biblioteca** — Corrigidas as animações de abertura e retorno de álbuns e playlists.
+- **Capas** — Imagens indisponíveis e informações incompletas não bloqueiam mais as transições.
+- **Fila** — Corrigidas interrupções nas animações durante atualizações da reprodução.
+- **Letras** — Preservada a última posição válida em falhas temporárias de sincronização.
+- **Navegação** — Recuperação automática das animações após falhas no histórico do Spotify.
+- **Efeitos visuais** — Elementos temporários são removidos em caso de falha nas animações.
+- **Player** — Falhas individuais nos controles não interrompem mais as demais animações.
+
 ## 17 de dezembro de 2026 · AURA — In Motion
 
 **v2026.12.17** · Ao abrir um álbum, o vinil ganha as cores da capa, desliza para fora dela e gira até ficar ao lado das faixas. Nas playlists, as capas se abrem em leque. Ao voltar à Biblioteca, a animação faz o caminho inverso.

@@ -12,12 +12,14 @@ function element(tag, className, value) {
 function artists(item) {
   const list = item?.artists?.items ?? item?.artists;
   if (!Array.isArray(list)) return item?.artist?.name || "";
-  return list.map((artist) => artist.profile?.name || artist.name).filter(Boolean).join(", ");
+  return list.map((artist) => artist?.profile?.name || artist?.name).filter(Boolean).join(", ");
 }
 
 function imageOf(item, artworkUrl, fullSize = false) {
-  const images = item?.images ?? item?.coverArt?.sources ?? item?.album?.images ?? item?.albumOfTrack?.coverArt?.sources;
-  if (!Array.isArray(images) || !images.length) return "";
+  const sources = item?.images ?? item?.coverArt?.sources ?? item?.album?.images ?? item?.albumOfTrack?.coverArt?.sources;
+  if (!Array.isArray(sources)) return "";
+  const images = sources.filter(image => image && (image.url || image.uri));
+  if (!images.length) return "";
   const image = fullSize
     ? images.reduce((best, next) => (next.width || 0) > (best.width || 0) ? next : best)
     : images.find((im) => im.width >= 160 && im.width <= 320) || images[0];
@@ -50,7 +52,7 @@ async function readPage({ Platform, GraphQL }, view) {
   }
 }
 
-export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, currentUri, control, hideCatalog, reveal, motion }) {
+export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, formatTime, currentUri, control, hideCatalog, reveal, motion }) {
   let view;
   const history = [];
   const player = spicetify.Player;
@@ -62,15 +64,19 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, curre
   }
 
   function travel(node, frames, timing, temporary = false) {
-    moving.add(node);
     const animation = motion.animate(node, frames, timing, temporary);
+    if (!animation) return;
+    moving.add(node);
     animation.finished.then(() => moving.delete(node), () => moving.delete(node));
   }
 
   function captureDisc() {
     if (!motion?.active() || ui.releaseDisc.hidden) return;
     const copy = ui.releaseDisc.cloneNode(true);
-    copy.firstElementChild.style.animationDelay = "-" + (ui.releasePrint.getAnimations()[0]?.currentTime || 0) + "ms";
+    try {
+      const time = ui.releasePrint.getAnimations?.()[0]?.currentTime;
+      if (Number.isFinite(time)) copy.firstElementChild.style.animationDelay = -time + "ms";
+    } catch { /* The record can still travel without matching the current angle. */ }
     return { rect: ui.releaseDisc.getBoundingClientRect(), copy };
   }
 
@@ -274,7 +280,7 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, curre
     drawIcon(play, "play");
     button.append(number);
     if (view.kind !== "album") button.append(thumbnail(imageOf(track, artworkUrl) || view.cover, "album"));
-    button.append(label(title, artists(track)), element("span", "aura-catalog-time", ms ? player.formatTime(ms) : ""), play);
+    button.append(label(title, artists(track)), element("span", "aura-catalog-time", ms ? formatTime(ms) : ""), play);
     button.addEventListener("click", () => control(() => playTrack(view, uri, item.uid ?? track.uid)));
     return button;
   }

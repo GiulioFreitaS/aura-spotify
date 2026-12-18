@@ -17,7 +17,7 @@ export function createMotion({ host, signal, enabled }) {
   const preference = matchMedia("(prefers-reduced-motion: reduce)");
   const running = new Map();
   let layer;
-  const active = () => !signal.aborted && !document.hidden && !preference.matches && enabled();
+  const active = () => typeof Element.prototype.animate === "function" && !signal.aborted && !document.hidden && !preference.matches && enabled();
 
   function stop(node) {
     const effect = running.get(node);
@@ -34,7 +34,14 @@ export function createMotion({ host, signal, enabled }) {
   function animate(node, frames, options, remove = false, onFinish = undefined) {
     stop(node);
     while (running.size >= MAX_EFFECTS) stop(running.keys().next().value);
-    const animation = node.animate(frames, { easing: EASE, ...options });
+    let animation;
+    try {
+      animation = node.animate(frames, { easing: EASE, ...options });
+    } catch {
+      // Never leave an overlay behind if the browser rejects a visual effect.
+      if (remove) node.remove();
+      return;
+    }
     running.set(node, { animation, remove });
     animation.addEventListener("finish", () => {
       if (running.get(node)?.animation !== animation) return;
@@ -131,17 +138,19 @@ export function createMotion({ host, signal, enabled }) {
     const transform = (x, y, scaleX, scaleY) =>
       "translate(" + x + "px, " + y + "px) scale(" + scaleX + ", " + scaleY + ")";
     const options = { duration: sx < 1 ? 520 : 460 };
-    animate(cover, [
+    const flight = animate(cover, [
       { transform: transform(dx, dy, sx, sy), opacity: 1 },
       { transform: transform(dx * .11, dy * .13 - 8, 1 + (sx - 1) * .13, 1 + (sy - 1) * .13), opacity: 1, offset: .54 },
       { transform: transform(0, 0, 1, 1), opacity: 1, offset: .78 },
       { transform: transform(0, 0, 1, 1), opacity: 0 },
     ], options, true);
+    if (!flight) return;
     const landing = animate(element, [
       { opacity: 0 },
       { opacity: 0, offset: .72 },
       { opacity: 1 },
     ], options);
+    if (!landing) return stop(cover);
     const cancel = () => {
       stop(cover);
       if (running.get(element)?.animation === landing) stop(element);

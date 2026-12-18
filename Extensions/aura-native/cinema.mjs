@@ -59,17 +59,23 @@ export function createCinema({ dialog, ui, getPlayer, getConnect, readState, set
   let lastSong;
   const supportsPopover = typeof HTMLElement.prototype.showPopover === "function";
 
-  function isRemote() {
+  function deviceUnavailable() {
     // The phone can advertise switch-to-video even when the desktop has no video.
-    const connect = getConnect();
-    const device = connect?.getActiveDevice?.() ?? connect?.getConnectState?.()?.activeDevice;
-    return device?.isLocal === false;
+    try {
+      const connect = getConnect();
+      const device = connect?.getActiveDevice?.() ?? connect?.getConnectState?.()?.activeDevice;
+      return device?.isLocal === false;
+    } catch {
+      // Wait for Connect to recover without interrupting audio playback or sending video signals.
+      return true;
+    }
   }
 
   function availableMode(state) {
     // Spicetify can finish wiring the native APIs after the theme mounts.
-    if (!supportsPopover || typeof getPlayer()?.sendSignal !== "function" || isRemote()) return null;
-    return videoMode(state);
+    if (!supportsPopover || typeof getPlayer()?.sendSignal !== "function") return null;
+    const mode = videoMode(state);
+    return mode && !deviceUnavailable() ? mode : null;
   }
 
   function restoreAudio(previous) {
@@ -99,7 +105,7 @@ export function createCinema({ dialog, ui, getPlayer, getConnect, readState, set
 
   function fail(attempt) {
     if (session !== attempt) return;
-    if (isRemote()) return leave(false);
+    if (deviceUnavailable()) return leave(false);
     leave();
     ui.cinemaError.hidden = false;
   }
@@ -123,7 +129,7 @@ export function createCinema({ dialog, ui, getPlayer, getConnect, readState, set
     if (ui.cinemaOpen.hidden !== !mode) ui.cinemaOpen.hidden = !mode;
     if (!mode && !ui.cinemaError.hidden) ui.cinemaError.hidden = true;
     if (!session) return;
-    if (!mode && isRemote()) return leave(false);
+    if (!mode && deviceUnavailable()) return leave(false);
     if (!track && !session.started) return;
     // A partial update while the video mounts must not cancel the switch.
     // Keep the original loading deadline and still honor explicit restrictions.

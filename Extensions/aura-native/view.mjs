@@ -224,9 +224,14 @@ export function createNativeLayout({
   image.addEventListener("error", () => { image.hidden = true; }, options);
   player.addEventListener("songchange", onTrackChange);
 
-  const history = spicetify.Platform.History;
+  let unlisten;
+  let watchingHistory = false;
   const page = (pathname) => pathname?.startsWith("/search/") ? "/search" : pathname;
-  let currentPath = history.location?.pathname;
+  function readPath() {
+    try { return spicetify.Platform.History?.location?.pathname; }
+    catch { return undefined; }
+  }
+  let currentPath;
   let pageFrame;
   let pageTimer;
   let pendingPage;
@@ -256,8 +261,8 @@ export function createNativeLayout({
     motion.reveal(content, { x: pendingPage.x, opacity: .72, duration: 320 });
   }
 
-  const unlisten = history.listen?.((entry, action) => {
-    const path = entry?.location?.pathname ?? entry?.pathname ?? history.location?.pathname;
+  function onNavigate(entry, action) {
+    const path = entry?.location?.pathname ?? entry?.pathname ?? readPath();
     if (!path || path === currentPath) return;
     const previous = currentPath;
     currentPath = path;
@@ -268,7 +273,18 @@ export function createNativeLayout({
       pageTimer = setTimeout(() => { pendingPage = undefined; }, 550);
       pageFrame = requestAnimationFrame(revealPage);
     }
-  });
+  }
+
+  function watchHistory() {
+    if (watchingHistory) return;
+    try {
+      const history = spicetify.Platform.History;
+      if (typeof history?.listen !== "function") return;
+      currentPath = readPath();
+      unlisten = history.listen(onNavigate);
+      watchingHistory = true;
+    } catch { /* Retry on the next layout update without blocking the other panels. */ }
+  }
 
   function toggle() { setLayout(!preferences().nativeLayout); }
   try {
@@ -285,6 +301,7 @@ export function createNativeLayout({
   function update() {
     layoutTimer = undefined;
     if (document.hidden) return;
+    watchHistory();
     const next = findPanels();
     const changed = Object.keys(PANELS).filter((key) => next[key] !== panels[key]);
     if (changed.length) {

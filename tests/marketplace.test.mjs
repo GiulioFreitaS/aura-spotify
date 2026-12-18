@@ -653,6 +653,204 @@ test("o destaque acompanha a aba imersiva e respeita a navegação compacta e o 
   assert.deepEqual(errors, []);
 });
 
+async function expectVinylRotation(page) {
+  const disc = page.locator(".aura-record .aura-disc");
+  const start = await disc.evaluate(node => getComputedStyle(node).transform);
+  await page.waitForFunction(start => {
+    const node = document.querySelector(".aura-record .aura-disc");
+    const style = getComputedStyle(node);
+    return node.getClientRects().length > 0 && style.animationPlayState === "running" &&
+      style.transform !== "none" && style.transform !== start;
+  }, start, { timeout: 2500 });
+}
+
+test("uma falha de leitura da navegação não desativa os painéis e a próxima página volta a animar", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false }, undefined, () => {
+    const history = Spicetify.Platform.History;
+    const listen = history.listen;
+    history.listen = () => { throw Error("History unavailable"); };
+    globalThis.restoreHistory = () => { history.listen = listen; };
+    Spicetify.Player.getProgress = Spicetify.Player.formatTime = () => { throw Error("Player unavailable"); };
+  });
+  await page.locator("#main").evaluate(root => {
+    root.innerHTML = '<div class="Root__top-container"><main id="main-view"><section role="main">Home</section></main></div>';
+  });
+  await page.locator("html[data-aura-native-motion]").waitFor({ timeout: 2500 });
+  await page.evaluate(() => {
+    restoreHistory();
+    window.dispatchEvent(new Event("resize"));
+  });
+  await page.waitForFunction(() => typeof Spicetify.Platform.History.navigate === "function", undefined, { timeout: 2500 });
+  assert.equal(await page.evaluate(async () => {
+    Spicetify.Platform.History.navigate({ pathname: "/collection" }, "PUSH");
+    await new Promise(requestAnimationFrame);
+    return document.querySelector("#main-view").getAnimations({ subtree: true }).length > 0;
+  }), true);
+  await page.keyboard.press("Control+Alt+KeyA");
+  await expectVinylRotation(page);
+  assert.deepEqual(errors, []);
+});
+
+test("o imersivo abre mesmo se a fila e o progresso falharem e volta a sincronizar", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false });
+  await page.evaluate(() => {
+    const player = Spicetify.Player;
+    const fail = () => { throw Error("Player reconnecting"); };
+    delete player.data.nextItems;
+    Object.defineProperty(Spicetify, "Queue", { get: fail, configurable: true });
+    Object.assign(player, { getProgress: fail, getDuration: fail, getVolume: fail, getHeart: fail,
+      getRepeat: fail, getShuffle: fail, getMute: fail, toggleHeart() {}, toggleRepeat() {}, toggleShuffle() {}, toggleMute() {} });
+    Object.assign(player.data, { positionAsOfTimestamp: 12000, duration: 180000 });
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await expectVinylRotation(page);
+  assert.equal(await page.locator('[data-aura="seek"]').inputValue(), "67");
+  await page.evaluate(() => {
+    const player = Spicetify.Player;
+    delete Spicetify.Queue;
+    delete player.data.positionAsOfTimestamp;
+    player.data.nextItems = [{ uri: "spotify:track:next", name: "Faixa recuperada" }];
+    Object.assign(player, { getVolume: () => .42, getProgress: () => 36000, getDuration: () => 180000 });
+    player.dispatchEvent(new Event("songchange"));
+  });
+  await page.getByText("Faixa recuperada", { exact: true }).waitFor({ timeout: 2500 });
+  assert.equal(await page.locator('[data-aura="seek"]').inputValue(), "200");
+  assert.equal(await page.locator('[data-aura="volume"]').inputValue(), "42");
+  assert.deepEqual(errors, []);
+});
+
+test("a letra preserva a posição durante falhas e acompanha o retorno do player", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="lyricsButton"]').click();
+  const active = page.locator('.aura-lyric-line[aria-current="true"]');
+  await active.waitFor({ timeout: 3000 });
+  await page.evaluate(() => {
+    const player = Spicetify.Player;
+    player.getDuration = player.getProgress = () => { throw Error("Offline"); };
+    player.dispatchEvent(new Event("onplaypause"));
+  });
+  assert.equal(await active.textContent(), "Linha de teste");
+  const seek = page.locator('[data-aura="seek"]');
+  assert.equal(await seek.inputValue(), "67");
+  await page.evaluate(() => {
+    const player = Spicetify.Player;
+    player.getProgress = () => 0;
+    player.getDuration = () => 180000;
+    player.dispatchEvent(new Event("onplaypause"));
+  });
+  assert.equal(await seek.inputValue(), "0");
+  assert.equal(await active.count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+function incompleteLibrary() {
+  const tracks = { items: [{ name: "Single", uri: "spotify:track:1" }] };
+  Spicetify.Platform.LibraryAPI = {
+    getContents: () => ({ items: [
+      { uri: "spotify:album:a", name: "Album", artists: [null, { name: "Artista" }], images: [null, { width: 200, url: "https://i.scdn.co/image/aura-test-cover" }] },
+      { uri: "spotify:playlist:b", name: "Playlist", images: [null] },
+    ] }),
+  };
+  Spicetify.GraphQL = { Definitions: {}, Request: () => ({ data: { albumUnion: { tracks } } }) };
+  Spicetify.Platform.PlaylistAPI = { getContents: () => tracks };
+}
+
+test("capas incompletas e falha na leitura do giro não bloqueiam abrir e voltar na biblioteca", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB", { reduceMotion: false }, undefined, incompleteLibrary);
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="library"]').click();
+  await page.locator(".aura-release-print").evaluate(node => {
+    node.getAnimations = () => { throw Error("Timeline unavailable"); };
+  });
+  for (const kind of ["album", "playlist"]) {
+    const card = page.locator('.aura-catalog-card[data-kind="' + kind + '"]');
+    await card.click({ timeout: 2500 });
+    await page.locator(".aura-catalog-track").waitFor({ timeout: 2500 });
+    await page.locator('[data-aura="catalogBack"]').click();
+    await card.waitFor({ timeout: 2500 });
+  }
+  assert.deepEqual(errors, []);
+});
+
+test("se a API de animações falhar, o AURA remove as cópias e mantém a navegação", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false });
+  await page.evaluate(() => {
+    Element.prototype.animate = () => { throw Error("Animation unavailable"); };
+    Spicetify.Platform.LibraryAPI = { getContents: () => ({ items: [{ name: "Lista", uri: "spotify:playlist:x" }] }) };
+    Spicetify.Platform.PlaylistAPI = { getContents: () => ({ items: [{ name: "Song", uri: "spotify:track:x" }] }) };
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="library"]').click();
+  await page.locator(".aura-catalog-card").click({ timeout: 2500 });
+  await page.locator(".aura-catalog-track").waitFor({ timeout: 2500 });
+  assert.equal(await page.locator(".aura-in-flight,.aura-motion-ring").count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("o vinil principal gira, para na pausa e no carregamento e retoma após trocar a faixa", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await expectVinylRotation(page);
+  const update = change => page.evaluate(change => {
+    const player = Spicetify.Player;
+    Object.assign(player.data, change);
+    player.dispatchEvent(new Event(change.item ? "songchange" : "onplaypause"));
+  }, change);
+  const disc = page.locator(".aura-record .aura-disc");
+  for (const flag of ["isPaused", "isBuffering"]) {
+    await update({ [flag]: true });
+    assert.equal(await disc.evaluate(node => getComputedStyle(node).animationPlayState), "paused");
+    await update({ [flag]: false });
+    await expectVinylRotation(page);
+  }
+  await update({ item: { uri: "spotify:track:second", name: "Outra faixa" } });
+  await expectVinylRotation(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await disc.evaluate(node => node.getAnimations().length), 0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expectVinylRotation(page);
+  assert.deepEqual(errors, []);
+});
+
+test("o vinil principal usa os dados do Spicetify se o estado nativo falhar ou vier incompleto", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false });
+  await page.evaluate(() => {
+    Spicetify.Platform.PlayerAPI = { getState() { throw Error("Player not ready"); } };
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await expectVinylRotation(page);
+  await page.evaluate(() => {
+    Spicetify.Platform.PlayerAPI.getState = () => ({});
+    Spicetify.Player.dispatchEvent(new Event("songchange"));
+  });
+  await expectVinylRotation(page);
+  await page.evaluate(() => {
+    Spicetify.Platform.PlayerAPI.getState = () => ({ item: null, isPaused: true });
+    Spicetify.Player.dispatchEvent(new Event("songchange"));
+  });
+  assert.equal(await page.locator("#aura-immersive[data-playing]").count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("o vinil principal continua girando se a leitura do dispositivo do Cinema falhar", { timeout: 20_000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false }, undefined, videoFixture);
+  await page.evaluate(() => {
+    Spicetify.Platform.ConnectDevicesAPI.getActiveDevice = () => { throw Error("Connect unavailable"); };
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await expectVinylRotation(page);
+  const button = page.locator('[data-aura="cinemaOpen"]');
+  assert.equal(await button.isVisible(), false);
+  await page.evaluate(() => {
+    Spicetify.Platform.ConnectDevicesAPI.getActiveDevice = () => ({ isLocal: true });
+    Spicetify.Player.dispatchEvent(new Event("onprogress"));
+  });
+  await button.waitFor({ timeout: 2500 });
+  assert.deepEqual(await page.evaluate(() => sent), []);
+  assert.deepEqual(errors, []);
+});
+
 test("a entrada imersiva é gradual e o teclado só desenha o foco nos controles", { timeout: 20_000 }, async (t) => {
   const { page, errors } = await prepareBundle(t, "en-GB", { reduceMotion: false });
   await page.keyboard.press("Control+Alt+KeyA");

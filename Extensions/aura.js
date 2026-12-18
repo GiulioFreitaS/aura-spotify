@@ -558,7 +558,11 @@
         return { manual: queue.queued, next: queue.nextUp };
       }
     } catch { /* O player pode ainda estar se conectando ao dispositivo. */ }
-    const tracks = Array.isArray(state?.nextItems) ? state.nextItems : spicetify.Queue?.nextTracks;
+    let tracks = state?.nextItems;
+    if (!Array.isArray(tracks)) {
+      try { tracks = spicetify.Queue?.nextTracks; }
+      catch { return null; }
+    }
     if (!Array.isArray(tracks)) return null;
     return {
       manual: tracks.filter((track) => track?.provider === "queue"),
@@ -615,7 +619,20 @@
     const settingsLabel = "AURA After Hours · " + text.settings;
     const offsetFormat = new Intl.NumberFormat(lang, { maximumFractionDigits: 1, signDisplay: "exceptZero" });
     const player = spicetify.Player;
-    const readPlayerState = () => spicetify.Platform.PlayerAPI?.getState?.() ?? player.data;
+    // Player methods can become unavailable independently during a device switch.
+    function readPlayer(method) {
+      try { return player[method]?.(); }
+      catch { return undefined; }
+    }
+
+    function readPlayerState() {
+      try {
+        const state = spicetify.Platform.PlayerAPI?.getState?.();
+        // A null item means playback ended. A missing field can mean the API is still loading.
+        if (state?.item !== undefined || state?.track !== undefined) return state;
+      } catch { /* Spicetify keeps the last player update while the native API reconnects. */ }
+      return player.data;
+    }
     const trackFromState = (state) => state?.item ?? state?.track ?? null;
     const playbackId = (state) => state?.playbackId ?? state?.playback_id;
     const storage = spicetify.LocalStorage;
@@ -732,11 +749,34 @@
       if (range.getAttribute("aria-valuetext") !== text) range.setAttribute("aria-valuetext", text);
     }
 
+    let lastPosition = 0;
+    let lastDuration = 0;
+
+    function formatTime(ms) {
+      try {
+        const label = player.formatTime?.(ms);
+        if (typeof label === "string") return label;
+      } catch { /* The time labels can render before the formatter is ready. */ }
+      const seconds = Math.floor(ms / 1000);
+      return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    }
+
+    function playbackDuration(state) {
+      const duration = readPlayer("getDuration");
+      if (Number.isFinite(duration)) return Math.max(0, duration);
+      return Number.isFinite(state?.duration) ? Math.max(0, state.duration) : lastDuration;
+    }
+
     function playbackPosition(state = readPlayerState()) {
       const position = state?.positionAsOfTimestamp;
-      if (!Number.isFinite(position)) return player.getProgress();
-      if (state.isPaused || state.is_paused || state.isBuffering || state.is_buffering) return position;
-      if (!Number.isFinite(state.timestamp)) return player.getProgress();
+      if (Number.isFinite(position) && (state.isPaused || state.is_paused || state.isBuffering || state.is_buffering)) {
+        return position;
+      }
+      if (!Number.isFinite(position) || !Number.isFinite(state.timestamp)) {
+        const progress = readPlayer("getProgress");
+        if (Number.isFinite(progress)) return progress;
+        return Number.isFinite(position) ? position : lastPosition;
+      }
       const speed = Number.isFinite(state.speed) ? Math.max(0, state.speed) : 1;
       return position + Math.max(0, Date.now() - state.timestamp) * speed;
     }
@@ -775,15 +815,17 @@
       }
     }
 
-    function paintProgress(position = playbackPosition(), speed) {
-      const duration = clamp(player.getDuration(), Number.MAX_SAFE_INTEGER);
+    function paintProgress(state = readPlayerState(), position = playbackPosition(state)) {
+      const duration = playbackDuration(state);
+      lastDuration = duration;
       if (lyricsTrack && !lyricsTrack.video && duration &&
           (lastAudio?.uri !== lyricsTrack.uri || lastAudio?.durationMs !== duration)) {
         lastAudio = { ...lyricsTrack, durationMs: duration };
       }
       const elapsed = clamp(position, duration);
-      const elapsedLabel = player.formatTime(elapsed);
-      const durationLabel = player.formatTime(duration);
+      if (drag?.slider !== ui.seek) lastPosition = elapsed;
+      const elapsedLabel = formatTime(elapsed);
+      const durationLabel = formatTime(duration);
       ui.seek.disabled = !current || duration <= 0;
       updateText(ui.elapsed, elapsedLabel);
       updateText(ui.duration, durationLabel);
@@ -797,7 +839,7 @@
         ui.lyricsLater.disabled = offset >= limit;
         ui.syncVerse.hidden = ui.cinema.hidden || !lyricsTrack?.video || !ui.videoStatus.hidden;
         lyricsView.setTrack(lyricsTrack, duration);
-        syncLyricsTime(elapsed, speed);
+        syncLyricsTime(elapsed, state?.speed);
       }
     }
 
@@ -819,10 +861,13 @@
       const track = trackFromState(state);
       const changedTrack = current?.uri !== track?.uri;
       if (track !== current) syncTrack(track);
-      cinema?.sync(state);
       syncPlayback(state);
-      if (drag?.slider !== ui.seek || changedTrack) paintProgress(playbackPosition(state), state?.speed);
-      if (drag?.slider !== ui.volume) paintVolume(player.getVolume());
+      cinema?.sync(state);
+      if (drag?.slider !== ui.seek || changedTrack) paintProgress(state);
+      if (drag?.slider !== ui.volume) {
+        const volume = readPlayer("getVolume");
+        if (Number.isFinite(volume)) paintVolume(volume);
+      }
       const now = performance.now();
       if (forceExtras || now - lastExtras >= PLAYER_FALLBACK_DELAY) {
         lastExtras = now;
@@ -833,7 +878,7 @@
 
     function syncPlayback(state) {
       const paused = state?.isPaused ?? state?.is_paused;
-      const isPlaying = Boolean(current && (typeof paused === "boolean" ? !paused : player.isPlaying()));
+      const isPlaying = Boolean(current && (typeof paused === "boolean" ? !paused : readPlayer("isPlaying") ?? playing));
       const buffering = state?.isBuffering ?? state?.is_buffering;
       const shouldSpin = isPlaying && !buffering;
       const changed = playing !== shouldSpin;
@@ -881,25 +926,28 @@
     }
 
     function syncPlaybackButtons(state) {
-      if (!ui.shuffle.hidden) ui.shuffle.setAttribute("aria-pressed", String(Boolean(state && player.getShuffle())));
-      if (!ui.repeat.hidden) {
-        const repeat = state && player.getRepeat();
+      if (!ui.shuffle.hidden) {
+        const shuffle = state && readPlayer("getShuffle");
+        if (shuffle != null) ui.shuffle.setAttribute("aria-pressed", String(Boolean(shuffle)));
+      }
+      const repeat = !ui.repeat.hidden && state ? readPlayer("getRepeat") : undefined;
+      if (repeat != null) {
         const label = repeat === 2 ? text.repeatTrack : repeat === 1 ? text.repeatQueue : text.repeatOff;
         ui.repeat.setAttribute("aria-pressed", String(repeat === 1 || repeat === 2));
         ui.repeat.setAttribute("aria-label", label);
         ui.repeat.title = label;
         drawIcon(ui.repeatIcon, repeat === 2 ? "repeat-once" : "repeat");
       }
-      if (!ui.like.hidden) {
-        const liked = Boolean(current && player.getHeart());
+      const liked = !ui.like.hidden && current ? readPlayer("getHeart") : undefined;
+      if (liked != null) {
         const label = liked ? text.unlikeTrack : text.likeTrack;
         ui.like.setAttribute("aria-pressed", String(liked));
         ui.like.setAttribute("aria-label", label);
         ui.like.title = label;
         drawIcon(ui.likeIcon, liked ? "heart-active" : "heart");
       }
-      if (!ui.mute.hidden) {
-        const muted = Boolean(player.getMute());
+      const muted = !ui.mute.hidden ? readPlayer("getMute") : undefined;
+      if (muted != null) {
         const label = muted ? text.unmute : text.mute;
         ui.mute.setAttribute("aria-pressed", String(muted));
         ui.mute.setAttribute("aria-label", label);
@@ -1137,6 +1185,7 @@
     function syncTrack(track) {
       const changedTrack = current?.uri !== track?.uri;
       const animateTrack = Boolean(changedTrack && current && track && ui.settings.hidden && ui.cinema.hidden);
+      if (changedTrack) lastPosition = lastDuration = 0;
       current = track;
       const { title, artist, album, artwork, primaryArtist } = trackDetails(current, text);
       const video = current?.mediaType === "video";
@@ -1381,7 +1430,7 @@
           const { createCatalog } = await import("./node_modules/aura-native/library.mjs");
           if (catalogMode !== mode || lifetime.signal.aborted || catalog) return;
           catalog = createCatalog({
-            spicetify, ui, text, artworkUrl, drawIcon, control, hideCatalog,
+            spicetify, ui, text, artworkUrl, drawIcon, formatTime, control, hideCatalog,
             motion: immersiveMotion,
             currentUri: () => current?.uri,
             reveal: (direction) => immersiveMotion?.reveal(ui.catalogList, {
@@ -1595,7 +1644,8 @@
     }
 
     ui.seek.addEventListener("input", () => {
-      paintProgress(player.getDuration() * ui.seek.valueAsNumber / 1000);
+      const state = readPlayerState();
+      paintProgress(state, playbackDuration(state) * ui.seek.valueAsNumber / 1000);
     }, eventOptions);
     ui.seek.addEventListener("change", () => {
       const state = readPlayerState();
@@ -1604,7 +1654,7 @@
         paintProgress();
         return;
       }
-      const position = Math.round(player.getDuration() * ui.seek.valueAsNumber / 1000);
+      const position = Math.round(playbackDuration(state) * ui.seek.valueAsNumber / 1000);
       if (track && !ui.seek.disabled) control(() => player.seek(position));
     }, eventOptions);
     ui.volume.addEventListener("input", () => paintVolume(ui.volume.valueAsNumber / 100), eventOptions);
@@ -1827,8 +1877,8 @@
     const spicetify = globalThis.Spicetify;
     if (document.getElementById(THEME_ID)) return;
     let ready = document.body && spicetify?.Player?.addEventListener &&
-      spicetify.Platform?.History && spicetify.LocalStorage;
-    if (ready) {
+      spicetify.Platform && spicetify.LocalStorage;
+    if (ready && !spicetify.Player.data?.item && !spicetify.Player.data?.track) {
       try { spicetify.Player.getProgress(); }
       catch { ready = false; }
     }

@@ -2,6 +2,19 @@
 
 **English** · [Português](pt-BR/CHANGELOG.md) · [Installation](../README.md#installation)
 
+## December 17, 2026 · AURA — In Motion · Hotfix
+
+**v2026.12.17.1** · Bug fixes and stability improvements.
+
+- **Vinyl** — Keeps spinning when player or Cinema device state cannot be read.
+- **Library** — Fixed album and playlist opening and return animations.
+- **Artwork** — Missing covers and incomplete metadata no longer block transitions.
+- **Queue** — Fixed animation interruptions during playback updates.
+- **Lyrics** — Retains the last valid position during temporary sync failures.
+- **Navigation** — Animations recover automatically after Spotify history errors.
+- **Visual effects** — Cleans up temporary elements if animations fail.
+- **Player** — Individual control failures no longer interrupt other animations.
+
 ## December 17, 2026 · AURA — In Motion
 
 **v2026.12.17** · Open an album and a vinyl record tinted to match the artwork slips out of its sleeve and spins into place beside the tracks. Open a playlist and the covers fan out. Head back to your Library and the motion reverses.
