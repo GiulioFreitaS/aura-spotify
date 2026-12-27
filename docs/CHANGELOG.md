@@ -20,7 +20,7 @@
 11. **Music Journey** — See listening time, track and artist counts, and your top three this session.
 12. **Sleep Mode** — Set 1–180 minutes. Volume fades over the last 30 seconds and returns after a confirmed pause.
 
-**Polish** — Less work in the background, faster transparency recovery after Alt+Tab, smoother startup, individual effect switches, improved queue layout and keyboard focus.
+**Polish** — Less work in the background, faster transparency recovery after Alt+Tab, smoother startup, individual effect switches, improved queue layout and keyboard focus. Clicking lyrics keeps the ball and verses moving.
 
 ## December 17, 2026 · AURA — In Motion · Hotfix
 

@@ -236,6 +236,7 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
       manualScrollUntil = 0;
       ui.scroll.removeAttribute("data-manual");
       paintTime();
+      onTimed?.();
     }, 5000);
   }
   const resize = new ResizeObserver(() => {
@@ -256,9 +257,21 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
     clearTimeout(followTimer);
     resize.disconnect();
   }, { once: true });
-  for (const event of ["wheel", "pointerdown", "keydown"]) {
-    ui.scroll.addEventListener(event, pauseAutoScroll, { signal, passive: true });
-  }
+  // A click only focuses the lyrics. Pause following for scroll gestures,
+  // scrollbar interaction and keys that actually navigate the sheet.
+  const passive = { signal, passive: true };
+  ui.scroll.addEventListener("wheel", pauseAutoScroll, passive);
+  ui.scroll.addEventListener("touchmove", pauseAutoScroll, passive);
+  ui.scroll.addEventListener("pointerdown", event => {
+    if (event.target !== ui.scroll || event.button !== 0 || event.pointerType !== "mouse") return;
+    const { clientLeft, clientWidth, offsetWidth } = ui.scroll;
+    const x = event.clientX - ui.scroll.getBoundingClientRect().left;
+    if (x >= clientLeft + clientWidth && x < offsetWidth) pauseAutoScroll();
+  }, passive);
+  ui.scroll.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) return;
+    if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) pauseAutoScroll();
+  }, passive);
 
   return {
     resetLayout() {

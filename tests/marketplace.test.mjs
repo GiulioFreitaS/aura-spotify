@@ -2396,6 +2396,43 @@ test("Sleep Mode nunca sobe o volume quando o Spotify não confirma a pausa", as
   assert.deepEqual(errors, []);
 });
 
+test("clicar na letra ou no painel mantém a bolinha e a transição para o próximo verso", async t => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false }, undefined, () => {
+    const p = Spicetify.Player;
+    p.data.item.uri = "spotify:track:0123456789ABCDEFGHIJKL";
+    p.data.isPaused = true;
+    p.data.positionAsOfTimestamp = 4100;
+    Spicetify.CosmosAsync = { get: async () => ({ lyrics: { syncType: "LINE_SYNCED",
+      lines: Array.from({ length: 8 }, (_, i) => ({ words: "Linha de teste " + i, startTimeMs: String(i * 2000) })),
+    } }) };
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="lyricsButton"]').click();
+  const scroll = page.locator(".aura-lyrics-scroll");
+  const ball = scroll.locator(".aura-lyric-ball");
+  await ball.waitFor({ timeout: 3000 });
+  await scroll.locator("[aria-current]").click();
+  assert.equal(await scroll.getAttribute("data-manual"), null);
+  assert.equal(await ball.count(), 1);
+  await scroll.click({ position: { x: 22, y: 32 } });
+  await scroll.press("Shift");
+  assert.equal(await scroll.getAttribute("data-manual"), null);
+  const next = await scroll.evaluate(node => {
+    const p = Spicetify.Player;
+    p.data.positionAsOfTimestamp = 6100;
+    p.dispatchEvent(new Event("onplaypause"));
+    const sheet = node.querySelector(".aura-lyrics-flow");
+    sheet.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    return [sheet.querySelector("[aria-current] .aura-lyric-ball")?.parentNode.textContent,
+      sheet.getAnimations()[0]?.effect.getTiming().duration];
+  });
+  assert.deepEqual(next, ["Linha de teste 3", 590]);
+  await scroll.press("PageDown");
+  assert.equal(await scroll.getAttribute("data-manual"), "");
+  assert.equal(await ball.count(), 0);
+  assert.deepEqual(errors, []);
+});
+
 test("a bolinha acompanha palavras, respeita pausa manual, busca e movimento reduzido", async (t) => {
   const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false, nativeLayout: false });
   await page.evaluate(() => {

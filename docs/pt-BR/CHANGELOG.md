@@ -20,7 +20,7 @@
 11. **Music Journey** — Veja tempo ouvido, total de faixas e artistas e seu top 3 da sessão.
 12. **Sleep Mode** — Escolha de 1 a 180 min. O volume diminui nos últimos 30 s e volta após a pausa confirmada.
 
-**Ajustes** — Menos trabalho em segundo plano, transparência de volta ao usar Alt+Tab, abertura mais fluida, efeitos configuráveis, fila responsiva e foco por teclado.
+**Ajustes** — Menos trabalho em segundo plano, transparência de volta ao usar Alt+Tab, abertura mais fluida, efeitos configuráveis, fila responsiva e foco por teclado. Clicar na letra mantém a bolinha e a animação dos versos.
 
 ## 17 de dezembro de 2026 · AURA — In Motion · Hotfix
 
