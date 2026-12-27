@@ -1,5 +1,7 @@
 import { createAlbumTransition } from "./album-transition.mjs";
 import { createMotion } from "./motion.mjs";
+import { createStartup } from "./startup.mjs";
+import { createLauncher } from "./launcher.mjs";
 
 const ROOT = document.documentElement;
 const WIDE_MIN_WIDTH = 1050;
@@ -30,6 +32,7 @@ const POPOVERS = "[role='menu'],[role='listbox'],[role='tooltip'],[data-tippy-ro
 const MOTION_POPOVERS = "[role='menu'],[role='listbox'],[role='dialog'][aria-modal='true']";
 const TRACK_ROW = ".main-trackList-trackListRow,[data-testid='tracklist-row']";
 const MEDIA_CARD = ".main-card-cardContainer,.main-yourLibraryX-listItem,[data-testid='card-container']";
+const CONTENT = [LIBRARY_LIST, TRACK_ROW, MEDIA_CARD, "#aura-immersive", ".aura-motion-layer"].join(",");
 const PLAY_CONTROL = [
   ".main-trackList-rowImagePlayButton", ".main-playButton-PlayButton button",
   "[data-testid='play-button']", "[data-testid='control-button-playpause']", "[data-testid^='control-button-skip-']",
@@ -75,9 +78,10 @@ function findPanels() {
 function changesLayout(records, shell) {
   return records.some((record) => {
     if (record.type === "attributes" || record.target === shell) return true;
-    if (record.target instanceof Element && record.target.closest(LIBRARY_LIST + ",#aura-immersive,.aura-motion-layer")) return false;
+    if (record.target instanceof Element && record.target.closest(CONTENT)) return false;
     return [...record.addedNodes, ...record.removedNodes].some((node) =>
-      node instanceof Element && (node.matches(LAYOUT_NODES) || node.querySelector(LAYOUT_NODES)),
+      node instanceof Element && (node.matches(LAYOUT_NODES) ||
+        (node.childElementCount && !node.matches(CONTENT) && node.querySelector(LAYOUT_NODES))),
     );
   });
 }
@@ -123,13 +127,14 @@ function watchWindowButtons(platform, signal) {
 }
 
 export function createNativeLayout({
-  spicetify, signal, layoutLabel, preferences, setLayout, getBackdrop, getTrack, accentForArtwork,
-  navClock, syncClock,
+  spicetify, signal, layoutLabel, preferences, setLayout, getTrack, accentForArtwork,
+  navClock, syncClock, immersiveLabel, openImmersive, onIdle,
 }) {
   const veil = document.createElement("div");
   veil.className = "aura-native-background";
   veil.setAttribute("aria-hidden", "true");
   const image = document.createElement("img");
+  image.decoding = "async";
   image.alt = "";
   image.referrerPolicy = "no-referrer";
   veil.append(image);
@@ -137,26 +142,69 @@ export function createNativeLayout({
 
   let panels = {};
   let layoutTimer;
+  let geometryTimer;
   let buttonState;
   let button;
   let menu;
   const options = { signal };
   const player = spicetify.Player;
   const immersive = document.getElementById("aura-immersive");
+  const launcher = createLauncher({ immersive, immersiveLabel, openImmersive, signal });
+  let idle;
+  let slow = false;
+  let recovery;
+  let probe;
+  // Frame pressure only affects expensive compositing. It must not cancel
+  // transitions or impersonate the user's reduced motion preference.
+  function syncQuality() {
+    ROOT.toggleAttribute("data-aura-lite", idle || slow);
+  }
+
+  // Sample a short burst on refocus and during the flight. Only retry while
+  // effects are reduced, so a transient slowdown never sticks for the session.
+  function sampleFrames() {
+    if (idle || probe !== undefined) return;
+    clearTimeout(recovery);
+    let previous, count = 0, late = 0;
+    function sample(now) {
+      if (previous !== undefined && now - previous > 42) late++;
+      previous = now;
+      if (++count < 10 && late < 4) {
+        probe = requestAnimationFrame(sample);
+        return;
+      }
+      probe = undefined;
+      const underLoad = late >= 4;
+      if (slow !== underLoad) {
+        slow = underLoad;
+        syncQuality();
+      }
+      if (slow) recovery = setTimeout(sampleFrames, 15000);
+    }
+    probe = requestAnimationFrame(sample);
+  }
+
+  function slowOpening() {
+    slow = true;
+    syncQuality();
+    recovery = setTimeout(sampleFrames, 8000);
+  }
   const setAutoHide = watchWindowButtons(spicetify.Platform, signal);
+  const obstructed = () => Boolean(immersive?.open) || [...document.querySelectorAll(OVERLAYS)].some(visible);
+  const startup = createStartup(signal, image, obstructed, slowOpening);
   const motion = createMotion({
     host: document.body,
     signal,
-    enabled: () => !preferences().reduceMotion && !immersive?.open,
+    enabled: () => !idle && !preferences().reduceMotion && !immersive?.open,
   });
   const albumTransition = createAlbumTransition({ motion, panels: () => panels });
-  let lastTrack = getTrack?.()?.uri;
+  let lastTrack;
   let playCue;
   let accentSource;
 
-  function syncBackground() {
+  function syncBackground(track) {
     if (document.hidden || !ROOT.hasAttribute("data-aura-native")) return;
-    const source = getBackdrop();
+    const source = preferences().background || track?.artwork;
     if (image.getAttribute("src") === (source || null)) return;
     image.hidden = true;
     if (source) image.src = source;
@@ -178,8 +226,10 @@ export function createNativeLayout({
   }
 
   function onTrackChange() {
+    if (idle || immersive?.open) return;
     const track = getTrack?.();
-    syncBackground();
+    launcher.syncTrack(track);
+    syncBackground(track);
     syncPanelAccent(track);
     if (!track?.uri || track.uri === lastTrack) return;
     lastTrack = track.uri;
@@ -223,6 +273,10 @@ export function createNativeLayout({
   image.addEventListener("load", () => { image.hidden = image.currentSrc !== image.src; }, options);
   image.addEventListener("error", () => { image.hidden = true; }, options);
   player.addEventListener("songchange", onTrackChange);
+  function onPlayback() {
+    if (!idle && !immersive?.open) launcher.syncPlayback(getTrack?.()?.playing);
+  }
+  player.addEventListener("onplaypause", onPlayback);
 
   let unlisten;
   let watchingHistory = false;
@@ -300,7 +354,9 @@ export function createNativeLayout({
 
   function update() {
     layoutTimer = undefined;
-    if (document.hidden) return;
+    clearTimeout(geometryTimer);
+    geometryTimer = undefined;
+    if (idle) return;
     watchHistory();
     const next = findPanels();
     const changed = Object.keys(PANELS).filter((key) => next[key] !== panels[key]);
@@ -341,13 +397,18 @@ export function createNativeLayout({
       menu?.setState?.(buttonState);
       button?.element?.setAttribute("aria-pressed", String(buttonState));
     }
+    const track = getTrack?.();
+    lastTrack = track?.uri;
     if (active) {
-      syncBackground();
-      syncPanelAccent(getTrack?.());
+      syncBackground(track);
+      syncPanelAccent(track);
     } else {
       image.hidden = true;
       image.removeAttribute("src");
     }
+
+    startup(panels, config);
+    if (!immersive?.open) launcher.update(panels.dock, config, track, obstructed());
 
     // Spotify's Expand Library action opens a modal. Leave it to the user.
     if (active && panels.left) {
@@ -358,17 +419,27 @@ export function createNativeLayout({
   }
 
   function schedule() {
-    if (!document.hidden && layoutTimer === undefined) layoutTimer = setTimeout(update, 34);
+    if (!idle && layoutTimer === undefined) layoutTimer = setTimeout(update, 34);
   }
-  const sizes = new ResizeObserver(schedule);
+  // ResizeObserver also fires on first observation and while Spotify sizes
+  // each pane. Only the startup targets need new rectangles on those passes.
+  const sizes = new ResizeObserver((entries) => {
+    if (idle || immersive?.open) return;
+    if (entries.some(entry => entry.target === panels.dock)) launcher.position(panels.dock);
+    if (!startup.active() || document.hidden || geometryTimer !== undefined || layoutTimer !== undefined) return;
+    geometryTimer = setTimeout(() => {
+      geometryTimer = undefined;
+      startup(panels, preferences());
+    }, 34);
+  });
   const shownMenus = new WeakSet();
   const layoutChanges = new MutationObserver((records) => {
-    if (document.hidden) return;
+    if (idle || (immersive?.open && !records.some(record => record.target === immersive && record.attributeName === "open"))) return;
     if (pendingPage && !pendingPage.replaced && pageFrame === undefined && !pendingPage.target?.isConnected &&
         records.some(record => record.addedNodes.length && panels.main?.contains(record.target))) {
       pageFrame = requestAnimationFrame(revealPage);
     }
-    if (!changesLayout(records, panels.root)) return;
+    if (layoutTimer !== undefined || !changesLayout(records, panels.root)) return;
     schedule();
     if (!motion.active()) return;
     let remaining = 4;
@@ -383,27 +454,58 @@ export function createNativeLayout({
       }
     }
   });
-  layoutChanges.observe(document.body, { childList: true, subtree: true, attributes: true,
-    attributeFilter: ["open", "aria-modal", "data-right-sidebar-hidden", "data-cinema-npv-postEnter"] });
   window.addEventListener("resize", schedule, options);
-  document.addEventListener("visibilitychange", () => {
+  function syncActivity(event) {
+    const next = document.hidden || event?.type === "blur" || (event?.type !== "focus" && !document.hasFocus());
+    if (idle === next) return;
+    const returning = idle === true;
+    idle = next;
+    // Restore the chosen panel alpha on focus, even if the compositor
+    // still needs a few seconds before it can afford backdrop blur.
+    ROOT.toggleAttribute("data-aura-idle", idle);
+    clearTimeout(recovery);
+    cancelAnimationFrame(probe);
+    probe = undefined;
     clearTimeout(layoutTimer);
+    clearTimeout(geometryTimer);
+    geometryTimer = undefined;
     layoutTimer = undefined;
     playCue = undefined;
-    if (document.hidden) {
+    syncQuality();
+    onIdle(idle);
+    if (idle) {
+      ROOT.removeAttribute("data-aura-native-motion");
       cancelPage();
       albumTransition.cancel();
+      motion.clear();
+      startup.stop();
+      layoutChanges.disconnect();
+      sizes.disconnect();
+      return;
     }
-    else update();
-  }, options);
+    layoutChanges.observe(document.body, { childList: true, subtree: true, attributes: true,
+      attributeFilter: ["open", "aria-modal", "data-right-sidebar-hidden", "data-cinema-npv-postEnter"] });
+    for (const panel of Object.values(panels).filter(Boolean)) sizes.observe(panel);
+    update();
+    if (returning) sampleFrames();
+  }
+  window.addEventListener("blur", syncActivity, options);
+  window.addEventListener("focus", syncActivity, options);
+  document.addEventListener("visibilitychange", syncActivity, options);
   signal.addEventListener("abort", () => {
+    clearTimeout(recovery);
+    cancelAnimationFrame(probe);
+    ROOT.removeAttribute("data-aura-lite");
+    ROOT.removeAttribute("data-aura-idle");
     clearTimeout(layoutTimer);
+    clearTimeout(geometryTimer);
     cancelPage();
     albumTransition.cancel();
     if (typeof unlisten === "function") unlisten();
     sizes.disconnect();
     layoutChanges.disconnect();
     player.removeEventListener("songchange", onTrackChange);
+    player.removeEventListener("onplaypause", onPlayback);
     button?.deregister?.();
     menu?.deregister?.();
     navClock.remove();
@@ -415,6 +517,13 @@ export function createNativeLayout({
     }
   }, { once: true });
 
-  update();
-  return { refresh: schedule };
+  syncActivity();
+  return {
+    refresh: schedule,
+    launch(origin, effects, ui) {
+      const started = launcher.launch(origin, effects, ui);
+      if (started) sampleFrames();
+      return started;
+    },
+  };
 }

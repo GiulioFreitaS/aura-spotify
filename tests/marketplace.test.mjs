@@ -218,6 +218,199 @@ const desktopGrid = `
   .desktop-dock { grid-area: now-playing-bar; }
 `;
 
+async function launchDesktop(t, settings = {}, pauseClock = false) {
+  const result = await prepareBundle(t, "en-GB", { reduceMotion: false, ...settings });
+  const { page } = result;
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  if (pauseClock) {
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1000);
+  }
+  await page.addStyleTag({ content: desktopGrid });
+  await page.locator("#main").evaluate((root) => {
+    root.innerHTML = `<div class="desktop-shell">
+      <header id="global-nav-bar"><span>Search</span></header>
+      <aside id="Desktop_LeftSidebar_Id">Library</aside>
+      <article id="main-view"><button class="main-card-cardContainer">Home</button>
+        <button class="main-card-cardContainer">More</button></article>
+      <footer class="desktop-dock">Player</footer>
+    </div>`;
+  });
+  if (pauseClock) await page.clock.runFor(80);
+  return result;
+}
+
+test("a abertura transforma a marca nos painéis reais uma única vez, inclusive com montagem tardia", { timeout: 18_000 }, async (t) => {
+  const { page, errors } = await launchDesktop(t, {}, true);
+  const layer = page.locator("svg.aura-startup");
+  await layer.waitFor({ state: "attached", timeout: 2500 });
+  assert.equal(await layer.locator("g").count(), 5);
+  assert.equal(await layer.getAttribute("aria-hidden"), "true");
+  assert.equal(await page.locator("html[data-aura-startup-hold]").count(), 1);
+  await page.locator(".desktop-shell").evaluate(shell => {
+    shell.insertAdjacentHTML("beforeend", '<aside class="desktop-details">Now playing</aside>');
+  });
+  await page.clock.runFor(80);
+  await page.locator('[data-aura-panel="right"]').waitFor({ state: "attached" });
+  await page.clock.runFor(1900);
+  const width = await layer.evaluate(svg => svg.getBBox().width / innerWidth);
+  assert.ok(Math.abs(width - .53) < .02);
+  await page.clock.runFor(2360);
+  const state = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll("#main-view button")];
+    const delays = cards.map(card => card.getAnimations()[0].effect.getTiming().delay);
+    const panels = ["main", "left", "right", "top", "dock"];
+    const groups = document.querySelectorAll("svg.aura-startup > g");
+    return { staggered: delays[1] > delays[0], aligned: panels.every((key, i) => {
+      const panel = document.querySelector(`[data-aura-panel="${key}"]`).getBoundingClientRect();
+      const box = groups[i].getBoundingClientRect();
+      return Math.abs(box.x - panel.x) < 18 && Math.abs(box.y - panel.y) < 18;
+    }) };
+  });
+  assert.deepEqual(state, { staggered: true, aligned: true });
+  await page.clock.runFor(1700);
+  await page.locator(".aura-startup-shade").waitFor({ state: "detached", timeout: 1000 });
+  await page.locator("#main-view").evaluate(node => node.replaceWith(node.cloneNode(true)));
+  await page.clock.runFor(80);
+  await page.locator('[data-aura-panel="main"]').waitFor();
+  assert.equal(await layer.count(), 0);
+  assert.equal(await page.locator("#main-view").evaluate(node => getComputedStyle(node).opacity), "1");
+  assert.deepEqual(errors, []);
+});
+
+test("a abertura aguarda o player e não salta para o fim após travar durante a transição", { timeout: 18_000 }, async (t) => {
+  const { page, errors } = await launchDesktop(t, {}, true);
+  const dock = page.locator(".desktop-dock");
+  await dock.evaluate(node => node.replaceChildren(document.createElement("div")));
+  // Only the dock should be pending when the synthetic clock advances.
+  await page.locator(".aura-native-background img").evaluate(image => image.decode());
+  const mark = page.locator(".aura-startup");
+  const geometry = () => mark.evaluate(svg => [...svg.querySelectorAll("g")].map(node => getComputedStyle(node).transform));
+  await page.clock.runFor(1700);
+  const logo = await geometry();
+  await page.clock.runFor(2600);
+  assert.deepEqual(await geometry(), logo);
+  await dock.evaluate(node => node.textContent = "Player");
+  await page.clock.runFor(140);
+  assert.deepEqual(await geometry(), logo);
+  await page.clock.runFor(1120);
+  assert.notDeepEqual(await geometry(), logo);
+  assert.equal(await mark.locator("g").count(), 5);
+  await page.clock.runFor(960);
+  const panel = page.locator("#main-view");
+  // Playwright advances requestAnimationFrame, but not the compositor clock.
+  const readTime = () => panel.evaluate(node => [node.getAnimations()[0].currentTime, document.timeline.currentTime]);
+  const [before, clock] = await readTime();
+  assert.ok(before > 2900 && before < 3420, `Panel timeline at ${before} ms`);
+  await page.clock.fastForward(3200);
+  const [after, clockAfter] = await readTime();
+  assert.ok(after - before <= 40 + 32 + (clockAfter - clock));
+  assert.ok(after < 3520);
+  assert.equal(await mark.locator("g").count(), 5);
+  await page.clock.runFor(2100);
+  assert.equal(await mark.count(), 0);
+  assert.equal(await panel.evaluate(node => getComputedStyle(node).opacity), "1");
+  assert.deepEqual(errors, []);
+});
+
+test("a abertura libera uma biblioteca vazia sem exigir a lateral direita", { timeout: 15_000 }, async (t) => {
+  const { page, errors } = await launchDesktop(t, {}, true);
+  await page.locator("#Desktop_LeftSidebar_Id").evaluate(node => node.replaceChildren());
+  await page.clock.runFor(4600);
+  assert.equal(await page.locator("html[data-aura-startup-hold]").count(), 1);
+  await page.clock.runFor(5600);
+  assert.equal(await page.locator(".aura-startup, .aura-startup-shade, html[data-aura-startup-hold]").count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("a preferência do AURA abre com um fade curto mesmo sem redução no sistema", async (t) => {
+  const { page, errors } = await launchDesktop(t, { reduceMotion: true });
+  const duration = await page.waitForFunction(() =>
+    document.querySelector(".aura-startup-shade")?.getAnimations()[0]?.effect.getTiming().duration,
+  null, { timeout: 2000 });
+  assert.equal(await duration.jsonValue(), 260);
+  assert.equal(await page.locator(".aura-startup").count(), 0);
+  await page.locator(".aura-startup-shade").waitFor({ state: "detached", timeout: 1000 });
+  assert.deepEqual(errors, []);
+});
+
+test("o primeiro clique encerra a abertura sem perder a ação nem depender da lateral direita", async (t) => {
+  const { page, errors } = await launchDesktop(t);
+  await page.locator("svg.aura-startup").waitFor({ state: "attached", timeout: 2500 });
+  const button = page.getByRole("button", { name: "Home", exact: true });
+  await button.evaluate(node => node.onclick = () => node.textContent = "Ready");
+  await button.click();
+  assert.equal(await page.getByText("Ready", { exact: true }).count(), 1);
+  assert.equal(await page.locator(".aura-startup-shade, .aura-startup").count(), 0);
+  assert.equal(await page.locator("#main-view").evaluate(panel => panel.getAnimations().length), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("movimento reduzido durante a abertura remove as peças e restaura a interface", async (t) => {
+  const { page, errors } = await launchDesktop(t);
+  await page.locator("svg.aura-startup").waitFor({ state: "attached", timeout: 2500 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator(".aura-startup-shade").waitFor({ state: "detached", timeout: 1000 });
+  assert.equal(await page.locator(".aura-startup").count(), 0);
+  assert.equal(await page.locator("#main-view").evaluate(node => getComputedStyle(node).opacity), "1");
+  assert.deepEqual(errors, []);
+});
+
+test("sem foco o AURA cancela a abertura, suspende o vinil e retoma a faixa atual", async (t) => {
+  const { page, errors } = await launchDesktop(t, {}, true);
+  const mark = page.locator("svg.aura-startup");
+  assert.equal(await mark.count(), 1);
+  const cover = page.locator(".aura-launch img");
+  const spin = () => page.locator(".aura-launch-art").evaluate(node => getComputedStyle(node).animationPlayState);
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("blur"));
+    const player = Spicetify.Player;
+    player.data.item.metadata.image_url = "";
+    player.dispatchEvent(new Event("songchange"));
+    document.querySelector("#main-view").replaceWith(document.createElement("article"));
+    document.querySelector("article").id = "main-view";
+  });
+  await page.clock.runFor(120);
+  assert.equal(await mark.count(), 0);
+  assert.equal(await spin(), "paused");
+  assert.equal(await cover.getAttribute("src"), albumArt);
+  assert.equal(await page.locator("#main-view").getAttribute("data-aura-panel"), null);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.clock.runFor(240);
+  assert.equal(await mark.count(), 0);
+  assert.equal(await spin(), "running");
+  assert.equal(await cover.getAttribute("src"), null);
+  assert.equal(await page.locator("#main-view").getAttribute("data-aura-panel"), "main");
+  assert.deepEqual(errors, []);
+});
+
+test("travadas consecutivas preservam a transformação das cinco peças e a navegação", async (t) => {
+  const { page, errors } = await launchDesktop(t, {}, true);
+  const lite = page.locator("html[data-aura-lite]");
+  await page.clock.runFor(250);
+  for (let i = 0; i < 4; i++) await page.clock.fastForward(120);
+  assert.equal(await lite.count(), 1);
+  const pieces = page.locator("svg.aura-startup > g");
+  const transforms = () => pieces.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).transform));
+  const logo = await transforms();
+  assert.equal(logo.length, 5);
+  for (let i = 0; i < 23; i++) await page.clock.fastForward(120);
+  const moving = await transforms();
+  assert.equal(moving.length, 5);
+  assert.ok(moving.every((matrix, i) => matrix !== logo[i]));
+  assert.equal(await page.locator("html[data-aura-native-motion]").count(), 1);
+  await page.clock.runFor(2800);
+  assert.equal(await page.locator(".aura-startup-shade, svg.aura-startup, html[data-aura-startup-hold]").count(), 0);
+  await page.clock.fastForward(2500);
+  for (let i = 0; i < 5; i++) await page.clock.fastForward(110);
+  assert.equal(await lite.count(), 1);
+  await page.clock.fastForward(15000);
+  await page.clock.runFor(300);
+  assert.equal(await lite.count(), 0);
+  assert.equal(await page.locator("html[data-aura-native-motion]").count(), 1);
+  assert.deepEqual(errors, []);
+});
+
 test("o layout desktop encontra e estiliza os painéis sem as classes do Spicetify", { timeout: 20_000 }, async (t) => {
   const { page, errors } = await prepareBundle(t, "en-GB");
   await page.addStyleTag({ content: desktopGrid });
@@ -760,7 +953,7 @@ test("capas incompletas e falha na leitura do giro não bloqueiam abrir e voltar
   const { page, errors } = await prepareBundle(t, "en-GB", { reduceMotion: false }, undefined, incompleteLibrary);
   await page.keyboard.press("Control+Alt+KeyA");
   await page.locator('[data-aura="library"]').click();
-  await page.locator(".aura-release-print").evaluate(node => {
+  await page.locator(".aura-release-rotor").evaluate(node => {
     node.getAnimations = () => { throw Error("Timeline unavailable"); };
   });
   for (const kind of ["album", "playlist"]) {
@@ -1403,7 +1596,7 @@ test("o disco sai da capa, retorna à mesma posição e cancela ao trocar de aba
   await page.locator('[data-aura="library"]').click();
   await page.locator(".aura-catalog-card").first().click();
   assert.equal(await page.locator(".aura-in-flight").count(), 0);
-  assert.equal(await page.locator(".aura-release-print").evaluate(node => node.getAnimations().length), 0);
+  assert.equal(await page.locator(".aura-release-rotor").evaluate(node => node.getAnimations().length), 0);
   assert.deepEqual(errors, []);
 });
 
@@ -1687,4 +1880,693 @@ test("o idioma turco do Spotify prevalece nos painéis, nos ajustes e nos estado
     settings: "Ayarlar", chooseImage: "Görsel seç", useAlbumCover: "Albüm kapağını kullan",
     localImage: "Yerel görsel kullanılıyor", expandLibrary: "Kitaplığın'ı aç",
   });
+});
+
+const etapa1Effects = ["ambientSync", "vinylExchange", "lyricsSpotlight", "albumExperience"];
+
+test("Etapa 1: quatro efeitos ativos por padrão e ajustes independentes persistidos", { timeout: 30000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false });
+  const control = key => page.locator('[data-aura="' + key + '"]');
+  const open = () => page.keyboard.press("Control+Alt+KeyA");
+  const back = () => page.keyboard.press("Escape");
+  const dialog = page.locator("dialog[open]");
+  await open();
+  assert.equal(await dialog.evaluate(node => node.hasAttribute("data-album-experience")), true);
+  await control("settingsButton").click();
+  const expected = Object.fromEntries(etapa1Effects.map(key => [key, true]));
+  for (const key of etapa1Effects) {
+    assert.equal(await control(key).isChecked(), true, key);
+  }
+  for (const key of etapa1Effects) {
+    await control(key).uncheck();
+    expected[key] = false;
+    const saved = await page.evaluate(() => JSON.parse(Spicetify.LocalStorage.get("aura:preferences")));
+    for (const effect of etapa1Effects) {
+      assert.equal(saved[effect], expected[effect], effect);
+    }
+  }
+  await back();
+  await back();
+  await dialog.waitFor({ state: "hidden" });
+  await open();
+  assert.equal(await dialog.evaluate(node => node.hasAttribute("data-album-experience")), false);
+  await control("settingsButton").click();
+  for (const key of etapa1Effects) {
+    assert.equal(await control(key).isChecked(), false, key);
+    await control(key).check();
+  }
+  await back();
+  await page.locator("dialog[open][data-album-experience]").waitFor();
+  await back();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(errors, []);
+});
+
+test("Etapa 1: letras laterais e redução de movimento preservam os controles", { timeout: 20000 }, async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false, lyricsPosition: "side" });
+  await page.keyboard.press("Control+Alt+KeyA");
+  const lyrics = page.locator('[data-aura="lyricsButton"]');
+  const spotlight = page.locator("dialog[open][data-lyrics-spotlight]");
+  await lyrics.click();
+  await spotlight.waitFor();
+  await lyrics.click();
+  await spotlight.waitFor({ state: "detached" });
+  await page.locator('[data-aura="settingsButton"]').click();
+  await page.locator('[data-aura="lyricsSpotlight"]').uncheck();
+  await page.locator('[data-aura="reduceMotion"]').check();
+  await page.keyboard.press("Escape");
+  await lyrics.click();
+  await page.locator("#aura-lyrics").waitFor();
+  assert.equal(await spotlight.count(), 0);
+  await page.locator("dialog[open][data-reduced]").waitFor();
+  assert.equal(await page.locator(".aura-record").evaluate(node => node.getAnimations({ subtree: true }).length), 0);
+  await lyrics.click();
+  await page.keyboard.press("Escape");
+  await page.locator("dialog[open]").waitFor({ state: "hidden" });
+  assert.deepEqual(errors, []);
+});
+
+test("a troca de disco preserva o player e sai ao abrir um álbum", { timeout: 20000 }, async t => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false }, undefined, incompleteLibrary);
+  await page.route(albumArt + "-b", route => route.fulfill({
+    contentType: "image/png", headers: { "Access-Control-Allow-Origin": "*" }, body: wallpaper,
+  }));
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="cover"]').waitFor();
+  await page.locator(".aura-ambient").waitFor();
+  const outgoing = await page.evaluate(src => {
+    const p = Spicetify.Player;
+    p.data.item = { uri: "spotify:track:other", name: "B", metadata: { image_url: src } };
+    p.dispatchEvent(new Event("songchange"));
+    return document.querySelector(".aura-vinyl-exit img")?.src;
+  }, albumArt + "-b");
+  assert.equal(outgoing, albumArt);
+  assert.equal(await page.locator('[data-aura="cover"]').getAttribute("src"), albumArt + "-b");
+  await page.locator('[data-aura="library"]').click();
+  assert.equal(await page.locator(".aura-vinyl-exit").count(), 0);
+  await page.locator('.aura-catalog-card[data-kind="album"]').click();
+  await page.locator("[data-album-open] .aura-album-package").waitFor();
+  await page.locator('[data-aura="catalogBack"]').click();
+  assert.equal(await page.locator("[data-album-open]").count(), 0);
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator(".aura-ambient").waitFor({ state: "detached" });
+  assert.deepEqual(errors, []);
+});
+
+test("o imersivo centraliza a letra, anima versos espaçados e mantém o cabeçalho livre", { timeout: 20000 }, async t => {
+  const { page, errors } = await prepareBundle(t, "en-GB", { reduceMotion: false, nativeLayout: false });
+  await page.evaluate(() => {
+    const p = Spicetify.Player;
+    p.data.item.uri = "spotify:track:0123456789ABCDEFGHIJKL";
+    p.data.isPaused = true;
+    p.data.positionAsOfTimestamp = 4100;
+    Spicetify.CosmosAsync = { get: async () => ({ lyrics: { syncType: "LINE_SYNCED",
+      lines: Array.from({ length: 9 }, (_, i) => ({ words: "Verse " + i, startTimeMs: String(2000 * i) })),
+    } }) };
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  assert.equal(await page.locator(".aura-island, [data-aura=dynamicIsland]").count(), 0);
+  await page.locator('[data-aura="lyricsButton"]').click();
+  await page.locator(".aura-lyric-line[aria-current]").waitFor();
+  await page.locator(".aura-wing-right").evaluate(n => Promise.all(n.getAnimations().map(a => a.finished)));
+  const panels = await page.evaluate(() => [".aura-wing-left", ".aura-wing-right", ".aura-scene"].map(s => {
+    const r = document.querySelector(s).getBoundingClientRect();
+    return [r.left, r.right];
+  }));
+  assert.ok(panels[0][1] < panels[1][0] && panels[1][1] < panels[2][0]);
+  assert.ok(Math.abs((panels[1][0] + panels[1][1]) / 2 - 720) < 2);
+  assert.equal(await page.locator(".aura-scene .aura-record").isVisible(), true);
+  const change = ms => page.evaluate(position => {
+    const p = Spicetify.Player;
+    p.data.positionAsOfTimestamp = position;
+    p.dispatchEvent(new Event("onplaypause"));
+    const flow = document.querySelector(".aura-lyrics-flow");
+    return [flow.querySelector("[aria-current]")?.textContent, flow.getAnimations()[0]?.effect.getTiming().duration];
+  }, ms);
+  assert.deepEqual(await change(6100), ["Verse 3", 590]);
+  assert.deepEqual(await change(8100), ["Verse 4", 590]);
+  await page.locator(".aura-lyrics-flow").evaluate(n => Promise.all(n.getAnimations().map(a => a.finished)));
+  const error = await page.locator(".aura-lyric-line[aria-current]").evaluate(row => {
+    const middle = n => n.getBoundingClientRect().top + n.offsetHeight / 2;
+    return Math.abs(middle(row) - middle(row.closest(".aura-lyrics-scroll")));
+  });
+  assert.ok(error < 2, `Verse off center by ${error}px`);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.deepEqual(await change(10100), ["Verse 5", undefined]);
+  await page.locator('[data-aura="library"]').click();
+  assert.equal(await page.locator(".aura-header .aura-island").count(), 0);
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator("dialog[open]").waitFor({ state: "hidden" });
+  assert.deepEqual(errors, []);
+});
+
+test("a capa central e os sulcos do álbum giram no mesmo eixo", { timeout: 20000 }, async t => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false }, undefined, incompleteLibrary);
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="library"]').click();
+  await page.locator('.aura-catalog-card[data-kind="album"]').click();
+  const rotor = page.locator(".aura-album-pair .aura-release-rotor");
+  await rotor.waitFor();
+  const state = await rotor.evaluate(node => {
+    const [spin] = node.getAnimations();
+    spin.pause();
+    spin.currentTime = 6000;
+    return {
+      center: !!node.querySelector(".aura-release-center img"),
+      grooves: !!node.querySelector(".aura-release-print"),
+      angle: Math.round(new DOMMatrix(getComputedStyle(node).transform).b),
+    };
+  });
+  assert.deepEqual(state, { center: true, grooves: true, angle: 1 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await rotor.evaluate(n => n.getAnimations().length), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("o vinil flutuante acompanha o player, abre o imersivo e sai sem deixar cópias", async (t) => {
+  const { page, errors } = await launchDesktop(t);
+  await page.locator(".aura-startup-shade").waitFor({ state: "attached" });
+  await page.keyboard.press("Escape");
+  const button = page.locator("button.aura-launch");
+  assert.equal(await button.count(), 1);
+  assert.equal(await button.getAttribute("aria-keyshortcuts"), "Control+Alt+A");
+  assert.equal(await button.locator("img").getAttribute("src"), albumArt);
+  const spin = () => button.locator(".aura-launch-art").evaluate(node => getComputedStyle(node).animationPlayState);
+  assert.equal(await spin(), "running");
+  await page.evaluate(() => {
+    Spicetify.Player.data.isPaused = true;
+    Spicetify.Player.dispatchEvent(new Event("onplaypause"));
+  });
+  assert.equal(await spin(), "paused");
+  await button.click();
+  const flight = page.locator("#aura-immersive[open] > .aura-launch-flight");
+  await flight.waitFor({ state: "attached", timeout: 2000 });
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".aura-launch-flight").count(), 0);
+  assert.equal(await button.evaluate(node => document.activeElement === node), true);
+  await button.press("Enter");
+  await flight.waitFor({ state: "attached", timeout: 2000 });
+  await flight.waitFor({ state: "detached" });
+  assert.equal(await page.locator("#aura-immersive[open] .aura-record").isVisible(), true);
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 940, height: 820 });
+  await page.waitForFunction(() => {
+    const button = document.querySelector(".aura-launch").getBoundingClientRect();
+    const dock = document.querySelector(".desktop-dock").getBoundingClientRect();
+    return button.bottom < dock.top && button.right <= innerWidth;
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  assert.equal(await button.count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("vinil sem capa e com movimento reduzido abre diretamente mesmo sem painéis flutuantes", async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { nativeLayout: false }, undefined, () => {
+    Spicetify.Player.data.item = null;
+    Spicetify.Playbar = { Button: class { constructor() { globalThis.legacyButton = true; } } };
+  });
+  const button = page.locator("button.aura-launch");
+  assert.match(await button.getAttribute("aria-label"), /Modo imersivo/);
+  assert.equal(await page.evaluate(() => Boolean(globalThis.legacyButton)), false);
+  assert.equal(await button.locator("img").getAttribute("src"), null);
+  assert.equal(await button.locator(".aura-launch-art").evaluate(node => node.getAnimations().length), 0);
+  await button.click();
+  assert.equal(await page.locator("#aura-immersive[open]").isVisible(), true);
+  assert.equal(await page.locator(".aura-launch-flight").count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("AURA Scenes salva o visual, preserva atalhos e acessibilidade e confirma a exclusão", async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { titleFont: "Georgia", panelTransparency: 63, accent: "#876543" });
+  const ui = key => page.locator('[data-aura="' + key + '"]');
+  await page.keyboard.press("Control+Alt+KeyA");
+  await ui("settingsButton").click();
+  await ui("sceneName").fill("Fim de tarde");
+  await ui("sceneSave").click();
+  const scene = page.getByRole("group", { name: "Fim de tarde", exact: true });
+  await scene.waitFor({ timeout: 2500 });
+  await ui("sceneName").fill("Fim de tarde");
+  await ui("sceneSave").click();
+  assert.equal(await scene.count(), 1);
+  await ui("key").selectOption("J");
+  await ui("reduceMotion").uncheck();
+  await ui("titleFont").selectOption("Outfit");
+  await ui("panelTransparency").press("Home");
+  await scene.getByRole("button", { name: "Aplicar" }).click();
+  assert.equal(await ui("titleFont").inputValue(), "Georgia");
+  assert.equal(await ui("panelTransparency").inputValue(), "63");
+  assert.equal(await ui("key").inputValue(), "J");
+  assert.equal(await ui("reduceMotion").isChecked(), false);
+  const saved = () => page.evaluate(() => JSON.parse(Spicetify.LocalStorage.get("aura:scenes:v1")));
+  assert.equal((await saved())[0].look.accent, "#876543");
+  await scene.getByRole("button", { name: "Excluir" }).click();
+  assert.equal((await saved()).length, 1);
+  await scene.getByRole("button", { name: "Confirmar exclusão" }).click();
+  assert.equal((await saved()).length, 0);
+  assert.deepEqual(errors, []);
+});
+
+test("AURA Scenes só substitui JSON danificado com confirmação explícita", async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", {}, undefined, () => {
+    Spicetify.LocalStorage.set("aura:scenes:v1", "{incompleto");
+  });
+  const saved = () => page.evaluate(() => Spicetify.LocalStorage.get("aura:scenes:v1"));
+  const name = page.locator('[data-aura="sceneName"]');
+  const save = page.locator('[data-aura="sceneSave"]');
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="settingsButton"]').click();
+  await name.fill("Tarde");
+  await name.press("Enter");
+  assert.equal(await save.textContent(), "Substituir cenas");
+  await name.focus();
+  await save.click();
+  assert.equal(await saved(), "{incompleto");
+  await save.click();
+  assert.equal(JSON.parse(await saved())[0].name, "Tarde");
+  assert.equal(await save.textContent(), "Salvar visual");
+  assert.deepEqual(errors, []);
+});
+
+test("o foco esconde os painéis e o Esc devolve a navegação sem fechar o imersivo", async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB");
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="lyricsButton"]').click();
+  await page.locator('[data-aura="focusMode"]').click();
+  assert.equal(await page.locator("#aura-immersive[data-focus]").isVisible(), true);
+  assert.equal(await page.locator(".aura-wing:visible").count(), 0);
+  assert.equal(await page.locator('[data-aura="play"]').isVisible(), true);
+  assert.equal(await page.locator('[data-aura="seek"]').isVisible(), true);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".aura-wing:visible").count(), 2);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#aura-immersive[open]").count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("o mini player segue eventos, executa controles, volta ao vinil e desconecta ao sair", async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", {}, undefined, () => {
+    const p = Spicetify.Player;
+    p.togglePlay = () => {
+      p.data.isPaused = !p.data.isPaused;
+      p.dispatchEvent(new Event("onplaypause"));
+    };
+    p.next = () => {
+      p.data.item = p.data.nextItems[0];
+      p.dispatchEvent(new Event("songchange"));
+    };
+    p.back = () => { throw Error("offline"); };
+  });
+  const mini = page.locator("#aura-mini");
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="miniButton"]').click();
+  await mini.waitFor({ timeout: 2500 });
+  assert.equal(await page.locator("#aura-immersive").isVisible(), false);
+  assert.equal(await page.locator(".aura-launch").isVisible(), false);
+  const play = mini.locator(".play");
+  const label = await play.getAttribute("aria-label");
+  await play.click();
+  assert.notEqual(await play.getAttribute("aria-label"), label);
+  await mini.locator('[data-method="next"]').click();
+  assert.equal(await mini.locator("strong").textContent(), "Próxima faixa");
+  await mini.locator('[data-method="back"]').click();
+  assert.ok(await mini.locator("p").textContent());
+  await mini.locator(".record").click();
+  assert.equal(await mini.count(), 0);
+  assert.equal(await page.locator('[data-aura="title"]').textContent(), "Próxima faixa");
+  await page.locator('[data-aura="miniButton"]').click();
+  await mini.locator(".close").click();
+  assert.equal(await page.locator(".aura-launch").isVisible(), true);
+  assert.equal(await page.locator("html[data-aura-mini]").count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("o Mini Player ignora falhas de uma janela já fechada", async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", {}, undefined, () => {
+    Spicetify.Player.next = () => new Promise((_, reject) => { window.failPrevious = reject; });
+  });
+  const mini = page.locator("#aura-mini");
+  const open = async () => {
+    await page.keyboard.press("Control+Alt+KeyA");
+    await page.locator('[data-aura="miniButton"]').click();
+    await mini.waitFor({ timeout: 2500 });
+  };
+  await open();
+  await mini.locator('[data-method="next"]').click();
+  await mini.locator(".close").click();
+  await open();
+  await page.evaluate(() => failPrevious(new Error("offline")));
+  assert.equal(await mini.locator("p").textContent(), "");
+  assert.deepEqual(errors, []);
+});
+
+test("Music Journey desconta buffering mesmo em eventos de progresso consecutivos", async () => {
+  const { createJourney } = await import("../Extensions/aura-native/session.mjs");
+  const player = new EventTarget();
+  player.data = { item: { uri: "spotify:track:test" }, isPaused: false };
+  let time = 0;
+  const lifetime = new AbortController();
+  const journey = createJourney({ player, signal: lifetime.signal, describe: () => ({}), now: () => time });
+  time = 200;
+  player.data.isBuffering = true;
+  player.dispatchEvent(new Event("onprogress"));
+  time = 5000;
+  player.data.isBuffering = false;
+  player.dispatchEvent(new Event("onprogress"));
+  assert.equal(journey.snapshot().total, 200);
+  time += 300;
+  assert.equal(journey.snapshot().total, 500);
+  lifetime.abort();
+});
+
+test("Music Journey soma só reprodução, agrupa repetições e não persiste o histórico", async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR");
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="sessionButton"]').click();
+  const result = await page.evaluate(() => {
+    const p = Spicetify.Player;
+    const first = p.data.item;
+    const second = { ...first, name: "Outra", uri: "spotify:track:second" };
+    const time = performance.now();
+    let elapsed = 0;
+    performance.now = () => time + elapsed;
+    const event = (ms, item, paused = false, buffering = false) => {
+      elapsed += ms;
+      Object.assign(p.data, { item, isPaused: paused, isBuffering: buffering });
+      p.dispatchEvent(new Event("songchange"));
+    };
+    const select = key => document.querySelector('[data-session="' + key + '"]');
+    select("clear").click();
+    select("clear").click();
+    event(62000, first, true);
+    event(50000, first);
+    event(10000, second);
+    event(15000, first, false, true);
+    event(40000, first);
+    event(3000, first, true);
+    select("tracking").click();
+    event(15000, second);
+    const counts = ["total", "tracks", "artists"].map(key => select(key).textContent);
+    const top = [...document.querySelectorAll(".aura-journey li:not([hidden]) time")].map(el => el.textContent);
+    select("clear").click();
+    select("clear").click();
+    return { counts, top, cleared: select("tracks").textContent, disabled: Spicetify.LocalStorage.get("aura:journey-disabled") };
+  });
+  assert.deepEqual(result, { counts: ["01:30", "2", "1"], top: ["01:15", "00:15"], cleared: "0", disabled: "1" });
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#aura-immersive[open]").count(), 1);
+  assert.equal(await page.locator("#aura-session").isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
+async function startSleepTest(t) {
+  const result = await prepareBundle(t, "en-GB", {}, undefined, () => {
+    window.check = { level: .8, writes: [], pauses: 0 };
+    Spicetify.Platform.ConnectDevicesAPI = { getActiveDevice: () => ({ id: "pc", isLocal: true }) };
+    Spicetify.Player.getVolume = () => check.level;
+    Spicetify.Player.setVolume = n => { check.writes.push(n); check.level = n; };
+    Spicetify.Player.pause = () => {
+      check.pauses++;
+      Spicetify.Player.data.isPaused = true;
+      Spicetify.Player.dispatchEvent(new Event("onplaypause"));
+    };
+  });
+  const { page } = result;
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="sessionButton"]').click();
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+  await page.evaluate(() => {
+    document.querySelector('[data-minutes="15"]').click();
+    const input = document.querySelector('[data-session="minutes"]');
+    input.value = "1";
+    input.dispatchEvent(new Event("input"));
+    document.querySelector('[data-session="start"]').click();
+  });
+  assert.equal(await page.locator('[data-session="countdown"]').textContent(), "01:00");
+  return result;
+}
+
+test("Sleep Mode funciona fora do imersivo, reduz aos poucos, pausa e restaura apenas o volume do Spotify", async (t) => {
+  const { page, errors } = await startSleepTest(t);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#aura-immersive").isVisible(), false);
+  await page.clock.runFor(30000);
+  assert.equal(await page.evaluate(() => check.writes.length), 0);
+  await page.clock.runFor(15000);
+  assert.equal(await page.evaluate(() => check.level), .4);
+  await page.clock.runFor(16000);
+  const { pauses, level, writes } = await page.evaluate(() => check);
+  assert.equal(pauses, 1);
+  assert.equal(level, .8);
+  assert.equal(writes.slice(0, -1).every((n, i) => !i || n < writes[i - 1]), true);
+  assert.deepEqual(errors, []);
+});
+
+test("Sleep Mode permite cancelar no meio do fade e preserva o volume escolhido pelo usuário", async (t) => {
+  const { page, errors } = await startSleepTest(t);
+  await page.clock.fastForward(45000);
+  assert.equal(await page.evaluate(() => check.level), .4);
+  await page.locator('[data-session="cancel"]').evaluate(button => button.click());
+  await page.clock.runFor(17000);
+  assert.deepEqual(await page.evaluate(() => [check.pauses, check.level]), [0, .8]);
+  await page.locator('[data-session="start"]').evaluate(button => button.click());
+  await page.clock.fastForward(46000);
+  await page.evaluate(() => { check.level = .57; });
+  await page.clock.runFor(15000);
+  assert.deepEqual(await page.evaluate(() => [check.pauses, check.level]), [1, .57]);
+  assert.deepEqual(errors, []);
+});
+
+test("Sleep Mode não pausa nem altera o volume de outro dispositivo no Spotify Connect", async (t) => {
+  const { page, errors } = await startSleepTest(t);
+  await page.evaluate(() => {
+    Spicetify.Platform.ConnectDevicesAPI.getActiveDevice = () => ({ id: "phone", isLocal: false });
+    Spicetify.Player.dispatchEvent(new Event("songchange"));
+  });
+  await page.clock.fastForward(70000);
+  assert.deepEqual(await page.evaluate(() => check), { level: .8, writes: [], pauses: 0 });
+  assert.equal(await page.locator('[data-session="start"]').isVisible(), true);
+  assert.deepEqual(errors, []);
+});
+
+test("a contagem visual descansa sem foco enquanto o temporizador continua ativo", async (t) => {
+  const { page, errors } = await startSleepTest(t);
+  const display = page.locator('[data-session="countdown"]');
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await page.clock.runFor(12000);
+  assert.equal(await display.textContent(), "01:00");
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  assert.equal(await display.textContent(), "00:48");
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await page.clock.fastForward(50000);
+  assert.equal(await page.evaluate(() => check.pauses), 1);
+  assert.deepEqual(errors, []);
+});
+
+test("Sleep Mode mantém o fade até a pausa tardia ser confirmada e o áudio esvaziar", async (t) => {
+  const { page, errors } = await startSleepTest(t);
+  await page.evaluate(() => {
+    const p = Spicetify.Player;
+    p.pause = () => {
+      check.pauses++;
+      setTimeout(() => { p.data.isPaused = true; }, 450);
+      return Promise.resolve();
+    };
+  });
+  await page.clock.fastForward(45000);
+  await page.clock.runFor(15600);
+  assert.deepEqual(await page.evaluate(() => [check.pauses, check.level, Spicetify.Player.data.isPaused]), [1, .01, true]);
+  await page.clock.runFor(400);
+  assert.equal(await page.evaluate(() => check.level), .8);
+  assert.deepEqual(errors, []);
+});
+
+test("Sleep Mode nunca sobe o volume quando o Spotify não confirma a pausa", async (t) => {
+  const { page, errors } = await startSleepTest(t);
+  await page.evaluate(() => { Spicetify.Player.pause = () => { check.pauses++; }; });
+  await page.clock.fastForward(45000);
+  await page.clock.runFor(21000);
+  assert.deepEqual(await page.evaluate(() => [check.pauses, check.level]), [1, .01]);
+  assert.match(await page.locator('[data-session="note"]').textContent(), /unconfirmed/);
+  await page.locator('[data-session="start"]').evaluate(button => button.click());
+  await page.evaluate(() => { Spicetify.Player.pause = () => Promise.reject(new Error("unavailable")); });
+  await page.clock.runFor(61000);
+  assert.equal(await page.evaluate(() => check.level), .01);
+  assert.deepEqual(errors, []);
+});
+
+test("a bolinha acompanha palavras, respeita pausa manual, busca e movimento reduzido", async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false, nativeLayout: false });
+  await page.evaluate(() => {
+    const p = Spicetify.Player;
+    p.data.item.uri = "spotify:track:0123456789ABCDEFGHIJKL";
+    p.data.isPaused = true;
+    p.data.positionAsOfTimestamp = 1100;
+    Spicetify.CosmosAsync = { get: async () => ({ lyrics: { syncType: "LINE_SYNCED", lines: [
+      { words: "Azul Lima Rosa Neve", startTimeMs: "1000" },
+      { words: "Outras cores", startTimeMs: "3000" },
+    ] } }) };
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="lyricsButton"]').click();
+  const ball = page.locator(".aura-lyric-ball");
+  await ball.waitFor({ timeout: 3000 });
+  assert.equal(await ball.getAttribute("data-timing"), "estimated");
+  const result = await page.evaluate(() => {
+    const p = Spicetify.Player;
+    const dot = document.querySelector(".aura-lyric-ball");
+    const first = dot.offsetLeft;
+    p.data.positionAsOfTimestamp = 1600;
+    p.dispatchEvent(new Event("onplaypause"));
+    const second = dot.offsetLeft;
+    const frames = dot.getAnimations()[0]?.effect.getKeyframes();
+    p.data.positionAsOfTimestamp = 1100;
+    p.dispatchEvent(new Event("onplaypause"));
+    return { moved: second > first, arc: frames?.length, back: dot.offsetLeft === first, text: dot.parentNode.textContent };
+  });
+  assert.deepEqual(result, { moved: true, arc: 10, back: true, text: "Azul Lima Rosa Neve" });
+  await page.locator(".aura-lyrics-scroll").dispatchEvent("wheel");
+  assert.equal(await ball.count(), 0);
+  await page.locator('[data-aura="lyricsButton"]').click();
+  await page.locator('[data-aura="lyricsButton"]').click();
+  await ball.waitFor({ timeout: 3000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await ball.waitFor({ state: "hidden", timeout: 2000 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await ball.waitFor({ timeout: 3000 });
+  await page.locator('[data-aura="settingsButton"]').click();
+  await page.locator('[data-aura="lyricsBall"]').uncheck();
+  await page.keyboard.press("Escape");
+  assert.equal(await ball.count(), 0);
+  assert.equal(await page.evaluate(() => JSON.parse(Spicetify.LocalStorage.get("aura:preferences")).lyricsBall), false);
+  assert.deepEqual(errors, []);
+});
+
+test("a bolinha prioriza tempos reais, ignora espaços e desaparece entre palavras", async (t) => {
+  const { page, errors } = await prepareBundle(t, "en-GB");
+  const source = await readFile(asset("Extensions/aura-lyrics/bounce.mjs"), "utf8");
+  const result = await page.evaluate(async code => {
+    const { createBouncingBall } = await import("data:text/javascript," + encodeURIComponent(code));
+    const marker = createBouncingBall();
+    const row = document.createElement("p");
+    row.style.position = "relative";
+    document.body.append(row);
+    const line = { words: [
+      { text: "North", startMs: 100, endMs: 400 }, { text: " ", startMs: 400 },
+      { text: "South", startMs: 1250, endMs: 1400 },
+    ] };
+    const words = line.words.map(({ text }) => {
+      const span = document.createElement("span");
+      span.textContent = text;
+      row.append(span);
+      return span;
+    });
+    const entry = { row, words };
+    const at = time => {
+      const next = marker.move(entry, line, 2000, time, false);
+      return [next, row.querySelector(".aura-lyric-ball")?.dataset.timing ?? null];
+    };
+    const data = [at(0), at(100), at(401), at(1250), at(1400)];
+    marker.clear();
+    row.remove();
+    return data;
+  }, source);
+  assert.deepEqual(result, [[100, null], [400, "word"], [1250, null], [1400, "word"], [Infinity, null]]);
+  assert.deepEqual(errors, []);
+});
+
+test("Alt+Tab suspende o imersivo e retoma a letra sem repetir a consulta", async (t) => {
+  const { page, errors } = await prepareBundle(t, "pt-BR", { reduceMotion: false }, undefined, () => {
+    const p = Spicetify.Player;
+    p.data.item.uri = "spotify:track:0123456789ABCDEFGHIJKL";
+    p.data.positionAsOfTimestamp = 1100;
+    p.data.isPaused = true;
+    window.probe = { reads: 0, lookups: 0 };
+    Spicetify.Platform.PlayerAPI = { getState() { probe.reads++; return p.data; } };
+    Spicetify.CosmosAsync = { get: async () => {
+      probe.lookups++;
+      return { lyrics: { syncType: "LINE_SYNCED", lines: [
+        { words: "Primeira linha", startTimeMs: "1000" },
+        { words: "Segunda linha", startTimeMs: "3000" },
+      ] } };
+    } };
+  });
+  await page.keyboard.press("Control+Alt+KeyA");
+  await page.locator('[data-aura="lyricsButton"]').click();
+  const line = page.locator('.aura-lyrics-flow [aria-current="true"]');
+  await line.waitFor({ timeout: 3000 });
+  assert.equal(await line.textContent(), "Primeira linha");
+  const idle = await page.evaluate(() => {
+    window.dispatchEvent(new Event("blur"));
+    const p = Spicetify.Player;
+    probe.reads = 0;
+    p.data.positionAsOfTimestamp = 3100;
+    for (let i = 0; i < 100; i++) p.dispatchEvent(new Event("onprogress"));
+    p.dispatchEvent(new Event("onplaypause"));
+    return probe.reads;
+  });
+  assert.equal(idle, 0);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  assert.equal(await line.textContent(), "Segunda linha");
+  assert.equal(await page.evaluate(() => probe.lookups), 1);
+  assert.equal(await page.locator(".aura-lyric-ball").count(), 1);
+  assert.deepEqual(errors, []);
+});
+
+test("Sleep Mode libera o cancelamento quando a escrita de volume não responde", async (t) => {
+  const { page, errors } = await startSleepTest(t);
+  await page.evaluate(() => {
+    Spicetify.Player.setVolume = () => new Promise(() => {});
+  });
+  await page.clock.fastForward(45000);
+  await page.locator('[data-session="cancel"]').evaluate(node => node.click());
+  await page.clock.runFor(2100);
+  const start = page.locator('[data-session="start"]');
+  assert.equal(await start.isVisible(), true);
+  await page.evaluate(() => { Spicetify.Platform.ConnectDevicesAPI.getActiveDevice = () => null; });
+  await start.evaluate(node => node.click());
+  assert.equal(await start.isVisible(), true);
+  await page.clock.fastForward(61000);
+  assert.deepEqual(await page.evaluate(() => [check.pauses, check.level]), [0, .8]);
+  assert.deepEqual(errors, []);
+});
+
+test("Sleep Mode respeita o volume zerado no último passo do fade", async (t) => {
+  const { page, errors } = await startSleepTest(t);
+  await page.clock.fastForward(59500);
+  assert.equal(await page.evaluate(() => check.level), .01);
+  await page.evaluate(() => { check.level = 0; });
+  await page.clock.runFor(1000);
+  assert.deepEqual(await page.evaluate(() => [check.pauses, check.level]), [1, 0]);
+  assert.deepEqual(errors, []);
+});
+
+test("Alt+Tab restaura a transparência imediatamente mesmo com o desfoque suspenso", async (t) => {
+  const { page, errors } = await launchDesktop(t, { panelTransparency: 100 }, true);
+  await page.clock.runFor(250);
+  for (let i = 0; i < 4; i++) await page.clock.fastForward(120);
+  await page.clock.runFor(340);
+  const state = event => page.evaluate(type => {
+    if (type) window.dispatchEvent(new Event(type));
+    const panels = ["#main-view", "#aura-scene"].map(selector => getComputedStyle(document.querySelector(selector)));
+    return {
+      alpha: panels.map(style => style.backgroundColor),
+      lite: document.documentElement.hasAttribute("data-aura-lite"),
+      filters: panels.map(style => style.backdropFilter),
+    };
+  }, event);
+  const unfocused = await state("blur");
+  for (const color of unfocused.alpha) assert.match(color, /, 0\.82\)$/);
+  const focused = await state("focus");
+  assert.equal(focused.lite, true);
+  assert.deepEqual(focused.filters, ["none", "none"]);
+  for (const color of focused.alpha) assert.match(color, /, 0\.17\)$/);
+  for (let i = 0; i < 5; i++) await page.clock.fastForward(100);
+  assert.deepEqual(await state(), focused);
+  assert.equal(await page.locator("html[data-aura-native-motion]").count(), 1);
+  await page.locator(".aura-launch").evaluate(button => button.click());
+  assert.equal(await page.locator(".aura-launch-flight").count(), 1);
+  assert.equal(await page.locator(".aura-disc").evaluate(node => getComputedStyle(node).animationPlayState), "running");
+  assert.deepEqual(errors, []);
 });

@@ -68,6 +68,14 @@
   filter: blur(46px) saturate(.87);
 }
 
+#aura-immersive:not([data-local-background]) .aura-background img {
+  width: 27%;
+  height: 27%;
+  transform-origin: top left;
+  transform: scale(4);
+  filter: blur(11.5px) saturate(.87);
+}
+
 #aura-immersive[data-local-background] .aura-background img {
   inset: -1%;
   width: 102%;
@@ -629,6 +637,11 @@
   background: #16151b;
   box-shadow: 0 0 0 1px #ffffff54, 0 3px 3px #09041294, 4px 12px 17px #09051580, 7px 25px 46px #0803155e;
 }
+#aura-immersive .aura-release-rotor {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
 #aura-immersive .aura-release-print {
   position: absolute;
   inset: 1%;
@@ -711,7 +724,7 @@
   grid-area: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #aura-immersive[open]:not([data-reduced]) .aura-release-print {
+  #aura-immersive[open]:not([data-reduced]) .aura-release-rotor {
     animation: aura-vinyl-rotation 24s linear infinite;
   }
 }
@@ -1197,6 +1210,7 @@
 #aura-immersive .aura-queue-empty { margin: 1.1rem 0 0; color: var(--aura-muted); font-size: .86rem; }
 #aura-immersive .aura-queue-scroll {
   max-block-size: min(46vh, 27rem);
+  scroll-padding-block: .5rem;
   margin-block-start: .8rem;
   padding: .3rem .38rem .6rem .12rem;
   overflow: hidden auto;
@@ -1250,6 +1264,7 @@
 }
 
 #aura-immersive button.aura-queue-track:disabled { opacity: 1; }
+#aura-immersive button.aura-queue-track:focus-visible { outline-offset: -2px; }
 #aura-immersive .aura-queue-play {
   display: grid;
   place-items: center;
@@ -1610,8 +1625,10 @@
   #aura-immersive .aura-clock span { font-size: .73rem; }
   #aura-immersive .aura-hero { min-block-size: 0; padding-block: 1.55rem 1.25rem; }
   #aura-immersive .aura-turntable { width: min(calc(57vw * var(--aura-disc-scale)), calc(16rem * var(--aura-disc-scale)), calc(32vh * var(--aura-disc-scale))); }
-  #aura-immersive .aura-queue-tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #aura-immersive .aura-queue-tracks li:first-child { grid-column: 1 / -1; }
+  @container (width >= 26rem) {
+    #aura-immersive .aura-queue-tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #aura-immersive .aura-queue-tracks li:first-child { grid-column: 1 / -1; }
+  }
   #aura-immersive .aura-lyric-line { font-size: calc(clamp(1.2rem, 4.8vw, 1.7rem) * var(--aura-lyrics-scale)); }
   #aura-immersive .aura-lyrics-scroll { block-size: clamp(12rem, 39vh, 24rem); }
 }
@@ -1632,7 +1649,6 @@
   #aura-immersive .aura-header-actions button { padding-inline: .55rem; }
   #aura-immersive .aura-exit kbd { display: none; }
   #aura-immersive .aura-nav button { gap: .35rem; font-size: .77rem; }
-  #aura-immersive .aura-queue-tracks { grid-template-columns: minmax(0, 1fr); }
 }
 
 #aura-immersive[data-reduced] .aura-disc, #aura-immersive[data-reduced][data-playing] .aura-turntable::before { animation: none; }
@@ -1735,15 +1751,15 @@
     transition-duration: 80ms;
   }
 
-  #aura-immersive:not([data-reduced]) [data-timed="true"] .aura-lyric-line {
+  #aura-immersive:not([data-reduced], [data-lyrics-spotlight]) [data-timed="true"] .aura-lyric-line {
     transition: translate 230ms var(--aura-ease), opacity 180ms ease;
   }
 
-  #aura-immersive:not([data-reduced]) [data-timed="true"] .aura-lyric-line[aria-current="true"] {
+  #aura-immersive:not([data-reduced], [data-lyrics-spotlight]) [data-timed="true"] .aura-lyric-line[aria-current="true"] {
     translate: 0 -2px;
   }
 
-  #aura-immersive:not([data-reduced]) [data-timed="true"] .aura-lyric-line:not([aria-current]) {
+  #aura-immersive:not([data-reduced], [data-lyrics-spotlight]) [data-timed="true"] .aura-lyric-line:not([aria-current]) {
     opacity: .88;
   }
 }
@@ -1805,6 +1821,37 @@
   initial-value: #dba581;
 }
 
+.aura-startup-shade, svg.aura-startup {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483645;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+svg.aura-startup > g { will-change: transform, opacity; }
+.aura-startup-shade {
+  background: #0a0a10;
+}
+.aura-startup-shade:has(+ .aura-startup)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 36% 36% at 50% 47%, #ae79554a, transparent);
+  animation: aura-startup-glow 3s ease-in-out both;
+}
+@keyframes aura-startup-glow {
+  0%, 100% { opacity: 0; }
+  27%, 50% { opacity: 1; }
+}
+svg.aura-startup {
+  z-index: 2147483646;
+  transform-origin: 50% 47%;
+  contain: strict;
+  opacity: 0;
+}
+
 .aura-native-background { display: none; }
 
 html[data-aura-native] {
@@ -1840,12 +1887,33 @@ html[data-aura-native] .aura-native-background img {
   opacity: .82;
 }
 
+/* The album backdrop has no fine detail after the blur. Rasterize the
+   filter on a smaller surface and keep the same on-screen radius. */
+html[data-aura-native]:not([data-aura-native-local]) .aura-native-background img {
+  width: 28%;
+  height: 28%;
+  transform-origin: top left;
+  transform: scale(4);
+  filter: blur(11.5px) saturate(.78);
+}
+
 html[data-aura-native-local] .aura-native-background img {
   inset: 0;
   width: 100%;
   height: 100%;
   filter: saturate(.86);
   opacity: 1;
+}
+html[data-aura-native-local][data-aura-startup-hold] .aura-native-background img {
+  transform: scale(1.07);
+}
+
+/* Let Spotify paint the shell behind the mark, including newly mounted panels. */
+html[data-aura-startup-hold] [data-aura-panel="root"] {
+  opacity: .001;
+}
+html[data-aura-startup-hold] [data-aura-panel]:not([data-aura-panel="root"]) {
+  will-change: opacity;
 }
 
 html[data-aura-native] .aura-native-background::after {
@@ -2082,6 +2150,10 @@ html[data-aura-native][data-aura-clear-glass] [data-aura-panel]:not([data-aura-p
   text-shadow: 0 1px 4px rgb(10 7 13 / 64%);
 }
 
+html[data-aura-startup-hold][data-aura-native][data-aura-clear-glass] [data-aura-panel]:not([data-aura-panel="root"]) {
+  backdrop-filter: none;
+}
+
 html[data-aura-native] .main-yourLibraryX-library,
 html[data-aura-native] .main-yourLibraryX-entryPoints,
 html[data-aura-native] .main-yourLibraryX-libraryContainer { border-radius: inherit; background: transparent; }
@@ -2166,4 +2238,722 @@ html[data-aura-native] [data-aura-panel="left"] .main-yourLibraryX-listItem {
 @media (max-width: 74rem) {
   html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="left"] { width: 182px; transform: perspective(1800px) rotateY(5deg); }
   html[data-aura-native]:not([data-aura-native-compact]) [data-aura-panel="right"] { transform: perspective(1800px) rotateY(-5deg); }
+}
+
+/* Lyrics Spotlight · navigation, lyrics, current record */
+#aura-immersive .aura-lyrics-flow { position: relative; display: flow-root; }
+#aura-immersive[data-lyrics-spotlight] .aura-stage {
+  grid-template-columns: minmax(10rem, 1fr) minmax(0, 3.25fr) minmax(10rem, 1fr);
+}
+#aura-immersive[data-lyrics-spotlight] .aura-wing-right {
+  grid-area: 1 / 2;
+  min-block-size: 0;
+  block-size: clamp(22rem, min(65vh, 100vh - 16rem), 55rem);
+  padding: clamp(.95rem, 1.7vw, 2rem) clamp(1rem, 2vw, 2.25rem);
+  transform: none;
+  border-radius: 1.75rem;
+  background: radial-gradient(ellipse at 48% 50%, color-mix(in srgb, var(--aura-accent-color) 17%, transparent), transparent 72%),
+    linear-gradient(145deg, #302a35ce, #100d17d6);
+}
+#aura-immersive[data-lyrics-spotlight] .aura-scene {
+  grid-area: 1 / 3;
+  min-width: 0;
+  transform: rotateY(calc(-1 * var(--aura-tilt)));
+}
+#aura-immersive[data-lyrics-spotlight] .aura-hero {
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: clamp(20rem, 47vh, 31.5rem);
+  gap: clamp(1.35rem, 3.4vh, 2.6rem);
+  padding: 1.75rem clamp(.8rem, 1.2vw, 1.5rem);
+}
+#aura-immersive[data-lyrics-spotlight] .aura-turntable {
+  width: min(calc(82% * var(--aura-disc-scale)), 23vh, 14.5rem);
+}
+#aura-immersive[data-lyrics-spotlight] .aura-track { text-align: center; }
+#aura-immersive[data-lyrics-spotlight] .aura-title { --aura-title-base: clamp(1.55rem, 2.25vw, 2.75rem); }
+#aura-immersive[data-lyrics-spotlight] .aura-artist { font-size: 1rem; margin-top: .65rem; }
+#aura-immersive[data-lyrics-spotlight] .aura-album { font-size: .82rem; }
+#aura-immersive[data-lyrics-spotlight] :is(.aura-artist, .aura-album) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: .85rem .75rem;
+  height: 100%;
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics-header {
+  justify-content: start;
+  align-items: center;
+  margin: 0;
+  gap: .25rem 1rem;
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics-meta { font-size: .73rem; color: #fff3e8ab; }
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics-timing {
+  align-self: center;
+  justify-content: end;
+  margin: 0;
+  gap: .15rem;
+  padding: .2rem;
+  border-radius: 2rem;
+  border: 1px solid #fff5df19;
+  background: #0c0a1157;
+  box-shadow: inset 0 2px 4px #08051145, 0 1px #fff1;
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics-timing button { min-block-size: 1.85rem; border: 0; }
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics-timing button:not([data-aura="resetTrackTiming"]) {
+  background: var(--aura-smoke);
+  box-shadow: var(--aura-relief);
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics-status {
+  grid-column: 1 / -1;
+  align-self: center;
+  text-align: center;
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics-retry { grid-column: 1 / -1; justify-self: center; }
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics-scroll {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  block-size: 100%;
+  padding: 0 2%;
+  text-align: center;
+  overflow-anchor: none;
+  overflow-x: hidden;
+  scrollbar-gutter: stable both-edges;
+  scrollbar-color: transparent transparent;
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics-scroll:is(:hover,:focus-visible) {
+  scrollbar-color: #fff5ea40 transparent;
+}
+#aura-immersive[data-lyrics-spotlight] [data-timed="true"]:not([data-manual], :focus-visible) {
+  mask-image: linear-gradient(transparent, black 16%, black 84%, transparent);
+}
+#aura-immersive[data-lyrics-spotlight] [data-timed="true"]::before,
+#aura-immersive[data-lyrics-spotlight] [data-timed="true"]::after {
+  content: "";
+  display: block;
+  height: 50%;
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics-scroll .aura-lyric-line {
+  margin: 0;
+  padding: .53em 0;
+  color: var(--aura-paper);
+  font-family: inherit;
+  font-size: calc(clamp(1.25rem, min(2.25vw, 4vh), 2.65rem) * var(--aura-lyrics-scale));
+  font-weight: 720;
+  line-height: 1.17;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+  translate: none;
+  opacity: 1;
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics-scroll .aura-lyric-gap { padding: .2em 0; }
+#aura-immersive[data-lyrics-spotlight] [data-timed="true"]:not([data-manual]) .aura-lyric-line:not([aria-current]) {
+  opacity: .42;
+  scale: .85;
+}
+#aura-immersive[data-lyrics-spotlight] [data-timed="true"]:not([data-manual]) .aura-lyric-line:is(:has(+ [aria-current]), [aria-current] + p):not([aria-current]) {
+  opacity: .7;
+  scale: .91;
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyric-line[aria-current] {
+  text-shadow: 0 .08em .32em #120b17a6, 0 0 .7em #ffc19133;
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyric-line[aria-current] .aura-lyric-word {
+  display: inline-block;
+  color: #fff6ec99;
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyric-line[aria-current] .aura-lyric-word[data-sung] { color: #fff6ec; }
+#aura-immersive[data-lyrics-spotlight] .aura-lyric-line[aria-current] .aura-lyric-word[data-current] {
+  color: #ffce8f;
+  text-shadow: 0 0 .45em #ffae6188;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #aura-immersive[data-lyrics-spotlight]:not([data-reduced]) [data-timed="true"]:not([data-manual]) .aura-lyric-line {
+    transition: opacity .42s ease, scale .55s cubic-bezier(.22,.68,.2,1), color .32s ease, text-shadow .42s;
+  }
+  #aura-immersive[data-lyrics-spotlight]:not([data-reduced]) .aura-lyric-word { transition: color .2s, translate .24s ease; }
+  #aura-immersive[data-lyrics-spotlight]:not([data-reduced]) .aura-lyric-word[data-current] { translate: 0 -5px; }
+}
+@media (max-width: 50rem) {
+  #aura-immersive[data-lyrics-spotlight][data-side-lyrics] .aura-stage { grid-template-columns: minmax(0,1fr); }
+  #aura-immersive[data-lyrics-spotlight] .aura-wing-right { grid-area: 2 / 1; }
+  #aura-immersive[data-lyrics-spotlight] .aura-scene { grid-area: 3 / 1; transform: none; }
+  #aura-immersive[data-lyrics-spotlight] .aura-hero { min-height: 0; grid-template-columns: 28% minmax(0,1fr); gap: 1rem; padding: 1rem; }
+  #aura-immersive[data-lyrics-spotlight] .aura-lyrics { display: flex; flex-direction: column; }
+  #aura-immersive[data-lyrics-spotlight] .aura-lyrics-scroll { min-block-size: 0; }
+  #aura-immersive[data-lyrics-spotlight] .aura-track { text-align: start; }
+  #aura-immersive[data-lyrics-spotlight] .aura-playback-state { display: none; }
+  #aura-immersive[data-lyrics-spotlight] .aura-lyrics-header { justify-content: space-between; }
+}
+
+/* Ambient Sync · V3 */
+#aura-immersive .aura-ambient {
+  --aura-upper: #dba581;
+  --aura-lower: #dba581;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+#aura-immersive .aura-ambient > span {
+  position: absolute;
+  inset: 0;
+  color: var(--aura-upper);
+  opacity: .26;
+  transition: color 680ms cubic-bezier(.45,0,.55,1) var(--arrival, 120ms);
+}
+#aura-immersive .aura-ambient .aura-light-upper {
+  inset: 16% 12% 25% 4%;
+  background: radial-gradient(ellipse 65% 58% at 42% 60%, currentColor, transparent 90%);
+}
+#aura-immersive .aura-ambient .aura-light-lower {
+  --arrival: 560ms;
+  color: var(--aura-lower);
+  inset: 29% 2% 9% 23%;
+  background: radial-gradient(ellipse 60% 56% at 55% 50%, currentColor, transparent 91%);
+}
+#aura-immersive .aura-ambient .aura-light-echo {
+  --arrival: 1010ms;
+  right: 57%;
+  opacity: .12;
+  background: radial-gradient(ellipse 80% 45% at 0% 35%, currentColor, transparent);
+}
+#aura-immersive .aura-ambient .aura-light-pulse {
+  opacity: 0;
+  background: radial-gradient(ellipse closest-side at 50% 44%, transparent 40%, currentColor 75%, transparent);
+  transform-origin: 50% 44%;
+}
+#aura-immersive .aura-record[data-ambient]::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  color: var(--aura-rim, #dba581);
+  opacity: .58;
+  box-shadow: 0 0 0 1px, 0 0 18px, 0 0 56px;
+  transition: color 680ms cubic-bezier(.45,0,.55,1) 120ms;
+}
+@keyframes aura-light-drift {
+  from { transform: translateY(max(-60px, -6.67vh)); }
+  to { transform: translateY(min(60px, 6.67vh)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #aura-immersive .aura-ambient:not([data-still]) :is(.aura-light-upper, .aura-light-lower) {
+    animation: aura-light-drift 11s ease-in-out infinite alternate;
+  }
+  #aura-immersive .aura-ambient:not([data-still]) .aura-light-lower {
+    animation-direction: alternate-reverse;
+    animation-duration: 14s;
+  }
+  #aura-immersive .aura-ambient[data-paused]:not([data-still]) > span {
+    animation-play-state: paused;
+  }
+}
+#aura-immersive .aura-ambient[data-still] > span { transition: color 150ms ease; }
+#aura-immersive .aura-record[data-ambient="still"]::before { transition: none; }
+#aura-immersive:is([data-album-open], [data-cinema], [data-settings-only]) .aura-ambient,
+#aura-immersive:is([data-album-open], [data-cinema], [data-settings-only]) .aura-record[data-ambient]::before {
+  display: none;
+}
+
+/* Album Experience · After Hours */
+#aura-immersive[data-album-experience][data-album-open] .aura-wing-right {
+  display: none;
+}
+
+#aura-immersive[data-album-experience][data-album-open] .aura-scene {
+  grid-column: 2 / -1;
+  background: linear-gradient(115deg, #10132269, #110e1bc9), #15111e47;
+}
+
+#aura-immersive .aura-scene:has(.aura-album-jacket.aura-in-flight) {
+  z-index: 2;
+}
+
+#aura-immersive .aura-album-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 32%;
+  pointer-events: none;
+  opacity: .54;
+  filter: blur(8px) brightness(.67) saturate(.93);
+  mask-image: linear-gradient(transparent, #000 28% 68%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #aura-immersive[data-album-open]:not([data-reduced]) .aura-album-backdrop {
+    animation: aura-album-light-in 850ms ease-in-out;
+  }
+  @keyframes aura-album-light-in {
+    from { opacity: 0; }
+  }
+}
+
+#aura-immersive[data-album-experience] .aura-catalog[data-release="album"] {
+  grid-template-columns: 51% minmax(0, 1fr);
+}
+
+#aura-immersive .aura-album-package {
+  grid-column: 1 / -1;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+#aura-immersive .aura-album-pair {
+  position: relative;
+  width: min(96cqw, 146cqh);
+  aspect-ratio: 1.6;
+}
+
+#aura-immersive .aura-album-pair > .aura-release-disc {
+  position: absolute;
+  inset: 3.5% 0 auto auto;
+  width: 58.125%;
+  max-height: none;
+}
+
+#aura-immersive .aura-album-pair > .aura-album-jacket {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 62.5%;
+}
+
+#aura-immersive .aura-album-jacket > .aura-catalog-art {
+  background: linear-gradient(140deg, #49394a, #17141e);
+  border-radius: .3rem;
+  transform: rotate(-2.2deg);
+  box-shadow: -3px 0 #15121c, 8px 19px 35px #060611bf, 3px 0 7px #06061180;
+}
+
+#aura-immersive .aura-album-jacket > .aura-catalog-art::after {
+  background: linear-gradient(96deg, #fff3, #fff1 1.8%, #05070a66 2.4%, #fff1 3.6%, transparent 30% 94%, #06050c50);
+  box-shadow: inset 0 0 0 1px #ffefcf42;
+}
+
+@container (width > 38rem) {
+  #aura-immersive[data-album-experience] [data-release="album"] .aura-catalog-heading {
+    text-align: start;
+    padding-inline: 2%;
+  }
+  #aura-immersive[data-album-experience] [data-release="album"] .aura-catalog-title {
+    font: 400 clamp(1.6rem, 4.1cqi, 3rem)/1.08 Georgia, serif;
+    letter-spacing: -.045em;
+  }
+}
+
+@container (max-width: 38rem) {
+  #aura-immersive[data-album-experience] [data-release="album"] .aura-catalog-bar {
+    grid-template-columns: auto min(31cqi, 10rem) minmax(0, 1fr);
+  }
+  #aura-immersive .aura-album-package {
+    grid-column: 2;
+    align-self: center;
+    width: 100%;
+    aspect-ratio: 1.5;
+  }
+}
+
+@media (max-width: 50rem) {
+  #aura-immersive[data-album-experience][data-album-open] .aura-scene {
+    grid-column: 1 / -1;
+  }
+  #aura-immersive[data-album-experience] .aura-catalog[data-release="album"],
+  #aura-immersive[data-lyrics-spotlight] .aura-wing-right {
+    max-block-size: max(19rem, 100dvh - var(--aura-chrome-space, 25rem));
+  }
+}
+@media (max-width: 39rem) {
+  #aura-immersive { --aura-chrome-space: 30rem; }
+}
+
+/* Floating entrance to After Hours */
+button.aura-launch {
+  all: unset;
+  position: fixed;
+  z-index: 9;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  touch-action: manipulation;
+  transition: opacity 180ms ease, transform 320ms cubic-bezier(.2,.8,.22,1);
+}
+button.aura-launch[hidden], :fullscreen button.aura-launch { display: none; }
+body:has(> .aura-startup-shade) button.aura-launch,
+body:has(> #aura-immersive[open]) button.aura-launch {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+button.aura-launch:focus-visible { outline: 2px solid #fff1d9; outline-offset: 5px; }
+button.aura-launch:is(:hover,:focus-visible) { transform: translateY(-4px) scale(1.07); }
+button.aura-launch:active { transform: scale(.97); transition-duration: 100ms; }
+.aura-launch-disc {
+  position: absolute;
+  inset: 0;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    repeating-radial-gradient(circle, #fff1 0 .5px, transparent 1px 1.9px, #0005 2px 2.5px),
+    conic-gradient(from 25deg, #0e0c14, #302f38 10%, #111018 18%, #07070b 28%, #514e53 37%, #0d0d12 45%, #1d1d23 59%, #09080e 69%, #706b69 80%, #1a181f 88%, #0e0c14);
+  box-shadow: inset 0 0 0 2px #17141b, 0 0 0 1px #ffefd579, 0 3px 5px #0007, 0 9px 19px #0008;
+}
+.aura-launch-disc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(from 35deg, transparent, #fffbec25 5%, transparent 12% 49%, #fff6ed21 55%, transparent 62%);
+  box-shadow: inset 0 1px 1px #fff5;
+}
+.aura-launch-art {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 35% 30%, #fff4df, #c4a17e 85%);
+  box-shadow: 0 0 0 3px #08070a, 0 0 0 4px #fff2;
+}
+.aura-launch .aura-launch-art { transform: scale(.54); animation: aura-label-spin 24s linear infinite paused; }
+.aura-launch[data-playing] .aura-launch-art { animation-play-state: running; }
+body:has(> .aura-startup-shade, > #aura-immersive[open]) .aura-launch .aura-launch-art,
+html[data-aura-idle] .aura-launch .aura-launch-art { animation-play-state: paused; }
+@keyframes aura-label-spin { to { transform: scale(.54) rotate(1turn); } }
+.aura-launch-art img:not([hidden]) { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.aura-launch-art::after {
+  content: "";
+  position: absolute;
+  inset: 44%;
+  border-radius: 50%;
+  background: #141017;
+  box-shadow: 0 0 0 1.5px #fff7e6a3;
+}
+.aura-launch > svg {
+  position: absolute;
+  box-sizing: border-box;
+  width: 36%;
+  height: 36%;
+  bottom: -2%;
+  right: -3%;
+  padding: 6%;
+  border-radius: 50%;
+  color: #201a1e;
+  background: linear-gradient(150deg,#fffbee,#e5c9a6);
+  box-shadow: inset 0 1px #fff9, 0 2px 5px #0009;
+}
+.aura-launch::before {
+  content: attr(data-hint);
+  position: absolute;
+  bottom: calc(100% + 12px);
+  right: 0;
+  width: max-content;
+  max-width: calc(90vw - 6rem);
+  padding: 8px 12px;
+  color: #fff5eb;
+  background: #19161ef5;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px #0005;
+  font: 600 12px/1.45 "Segoe UI", sans-serif;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity 150ms, transform 180ms;
+}
+.aura-launch:is(:hover,:focus-visible)::before { opacity: 1; transform: none; transition-delay: 280ms; }
+#aura-immersive:has(> .aura-launch-flight), #aura-immersive:has(> .aura-launch-flight)::backdrop { background: transparent; }
+#aura-immersive .aura-launch-flight { position: fixed; inset: auto; z-index: 20; }
+.aura-launch-flight .aura-launch-art::after { inset: 48%; }
+.aura-launch[data-reduced], .aura-launch[data-reduced]::before { transition: none !important; transform: none !important; }
+.aura-launch[data-reduced] .aura-launch-art { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  button.aura-launch, .aura-launch::before { transition: none !important; transform: none !important; }
+  .aura-launch .aura-launch-art { animation: none; }
+}
+
+/* Keep playback and controls live when the window loses focus or the
+   compositor falls behind. Avoid sampling the background for every panel. */
+html[data-aura-lite][data-aura-native][data-aura-clear-glass] [data-aura-panel]:not([data-aura-panel="root"]),
+html[data-aura-lite] #aura-immersive .aura-glass {
+  backdrop-filter: none;
+}
+html[data-aura-idle][data-aura-native][data-aura-clear-glass] [data-aura-panel]:not([data-aura-panel="root"]),
+html[data-aura-idle] #aura-immersive .aura-glass {
+  background-color: rgb(25 21 31 / 82%);
+}
+html[data-aura-idle] #aura-immersive .aura-ambient { display: none; }
+html[data-aura-idle] #aura-immersive[open] :is(.aura-disc, .aura-release-rotor),
+html[data-aura-idle] #aura-immersive[data-playing] .aura-turntable::before {
+  animation-play-state: paused;
+}
+
+/* Personalization */
+#aura-immersive .aura-modes {
+  display: flex;
+  border: 1px solid var(--aura-line);
+  background: rgb(18 14 23 / 48%);
+  border-radius: 2rem;
+  padding: 2px;
+}
+#aura-immersive .aura-modes button {
+  min-height: 2rem;
+  padding: .38rem .75rem;
+  gap: .45rem;
+  background: transparent;
+  color: var(--aura-muted);
+  border: 0;
+  box-shadow: none;
+}
+#aura-immersive .aura-modes button:hover { color: var(--aura-paper); background: #fff1; }
+#aura-immersive .aura-modes button[aria-pressed="true"] {
+  background: linear-gradient(155deg,#fff8eb,#d7bca2);
+  color: #241820;
+  box-shadow: 0 3px 9px #0005;
+}
+#aura-immersive .aura-modes svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+#aura-immersive[data-focus] .aura-stage {
+  grid-template-columns: minmax(0,1fr);
+  width: min(100%, 64rem);
+  justify-self: center;
+}
+#aura-immersive[data-focus] :is(.aura-wing, .aura-cinema-open, .aura-playback-state, .aura-dock-track, [data-aura="shuffle"], [data-aura="repeat"]) { display: none; }
+#aura-immersive[open][data-focus] .aura-scene {
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  border-color: transparent;
+}
+#aura-immersive[data-focus] .aura-header { border-bottom-color: transparent; }
+#aura-immersive[data-focus] .aura-track { text-shadow: 0 2px 10px #09050edd, 0 0 30px #09050eb0; }
+#aura-immersive[data-focus] .aura-dock {
+  width: min(100%, 36rem);
+  grid-template-columns: minmax(0,1fr);
+  grid-template-areas: "actions" "timeline" "error";
+  padding-inline: 1.4rem;
+}
+#aura-immersive[data-focus] .aura-dock > :not(.aura-actions,.aura-timeline,.aura-player-error) { display: none; }
+#aura-immersive[data-focus] .aura-dock .aura-actions { grid-area: actions; }
+#aura-immersive[data-focus] .aura-dock .aura-timeline { grid-area: timeline; }
+#aura-immersive[data-focus] .aura-dock .aura-player-error { grid-area: error; }
+#aura-immersive .aura-scenes { grid-column: 1 / -1; }
+#aura-immersive .aura-scene-editor, #aura-immersive .aura-saved-scene {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+#aura-immersive .aura-scene-editor input {
+  min-width: 0;
+  flex: 1;
+  padding: .65rem .85rem;
+  border: 1px solid var(--aura-line);
+  border-radius: .85rem;
+  background: #100e174f;
+  color: var(--aura-paper);
+  font: inherit;
+}
+#aura-immersive .aura-scene-editor input::placeholder { color: var(--aura-muted); }
+#aura-immersive .aura-scenes [data-aura="sceneSave"] {
+  background: linear-gradient(155deg,#fff8eb,#d7bca2);
+  color: #241820;
+  box-shadow: var(--aura-relief);
+  white-space: nowrap;
+}
+#aura-immersive .aura-saved-scene {
+  margin-top: .6rem;
+  padding: .4rem .5rem .4rem .8rem;
+  border-radius: 1rem;
+  background: #ffffff0b;
+}
+#aura-immersive .aura-saved-scene strong { flex: 1; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#aura-immersive .aura-saved-scene span {
+  width: 1.65rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #271d26 10%, transparent 13%), conic-gradient(from 40deg, transparent, #ffffff70, transparent, #0006, transparent), var(--aura-accent);
+  box-shadow: inset 0 0 0 1px #fff4, 0 3px 6px #0004;
+}
+#aura-immersive .aura-saved-scene button { padding: .38rem .7rem; min-height: 2rem; }
+html[data-aura-mini] button.aura-launch { display: none; }
+@media (max-width: 58rem) {
+  #aura-immersive .aura-modes span { display: none; }
+  #aura-immersive .aura-modes button { padding: .38rem .6rem; }
+}
+@media (max-width: 28rem) {
+  #aura-immersive .aura-saved-scene { flex-wrap: wrap; }
+  #aura-immersive .aura-saved-scene strong { flex-basis: 70%; }
+}
+
+/* After Hours · session */
+#aura-immersive .aura-modes [data-timer] { color: #241820; background: var(--aura-key); }
+#aura-immersive .aura-session-card {
+  width: min(100%, 54rem);
+  overflow: hidden;
+  border-radius: 1.8rem;
+  color: var(--aura-paper);
+  background: radial-gradient(ellipse at 0 0, #533e38a3, transparent 60%), #1b1821;
+  border: 1px solid #ffe5c936;
+  box-shadow: 0 26px 70px #08060a8c, inset 0 1px #fff1;
+}
+#aura-immersive .aura-session-card > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.15rem 1.65rem;
+  border-bottom: 1px solid var(--aura-line);
+}
+#aura-immersive .aura-session-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+#aura-immersive .aura-session-grid > * {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(1rem, 2.1vw, 1.85rem);
+}
+#aura-immersive .aura-session-grid h3 {
+  margin: 0;
+  font-size: .76rem;
+  color: #f7d6b4;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+}
+#aura-immersive .aura-session-grid :is(dt,small,p,b,time) { font-variant-numeric: tabular-nums; }
+#aura-immersive .aura-journey dl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  flex-wrap: wrap;
+  margin: 1.3rem 0;
+}
+#aura-immersive .aura-journey dt { color: var(--aura-muted); font-size: .79rem; }
+#aura-immersive .aura-journey dd {
+  margin: .3rem 0 0;
+  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  line-height: 1;
+  letter-spacing: -.05em;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+#aura-immersive .aura-journey h4 { border-top: 1px solid var(--aura-line); margin: 0; padding-top: 1.05rem; font-size: .9rem; }
+#aura-immersive .aura-journey ol { padding: 0; margin: .45rem 0 1.2rem; }
+#aura-immersive .aura-journey li {
+  display: grid;
+  grid-template-columns: 1.2rem 2.75rem minmax(0,1fr) auto;
+  gap: .65rem;
+  padding-block: .48rem;
+  align-items: center;
+}
+#aura-immersive .aura-journey li :is(b,time,small) { font-size: .78rem; color: var(--aura-muted); font-weight: 450; }
+#aura-immersive .aura-journey li :is(strong,small) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#aura-immersive .aura-journey li strong { font-size: .91rem; }
+#aura-immersive .aura-journey li span { aspect-ratio: 1; background: radial-gradient(circle,#f5d4ad 21%,#151319 22%,#3c333c 62%,#100f15 64%); border-radius: .62rem; box-shadow: 0 4px 9px #0004; }
+#aura-immersive .aura-journey li img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+#aura-immersive .aura-journey footer, #aura-immersive .aura-session-grid label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  font-size: .81rem;
+}
+#aura-immersive .aura-journey footer { justify-content: space-between; margin-top: auto; }
+#aura-immersive .aura-journey footer button { font-size: .78rem; padding: .4rem .65rem; min-height: 2rem; }
+#aura-immersive .aura-sleep {
+  background: radial-gradient(ellipse at 50% 28%, #57475e 0%, transparent 52%), linear-gradient(#282332,#1a1924);
+  align-items: center;
+  text-align: center;
+  gap: .65rem;
+  border-left: 1px solid var(--aura-line);
+}
+#aura-immersive .aura-sleep-dial {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .5rem;
+  width: 10.8rem;
+  margin: .5rem auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 22%,#504051,#201c29 73%);
+  border: 1px solid #ffefda40;
+  box-shadow: inset 0 1px #fff3, 0 12px 26px #0b071675;
+}
+#aura-immersive .aura-sleep-dial::after {
+  content: "";
+  position: absolute;
+  inset: .38rem;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#fff2dc80 0deg 1deg, transparent 1deg 6deg);
+  mask: radial-gradient(closest-side, transparent 93%, black 94%);
+}
+#aura-immersive .aura-sleep-dial[data-active]::after { background: repeating-conic-gradient(#ffd19c 0deg 2deg, transparent 2deg 6deg); }
+#aura-immersive .aura-sleep-dial svg { width: 2rem; fill: #ffe4bc; }
+#aura-immersive .aura-sleep-dial time { font: 350 1.95rem/1 "Segoe UI",system-ui,sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.06em; }
+#aura-immersive [data-session="presets"] { display: flex; gap: .3rem; justify-content: center; flex-wrap: wrap; }
+#aura-immersive [data-minutes] { padding: .4rem .68rem; font-size: .79rem; min-height: 2rem; white-space: nowrap; }
+#aura-immersive .aura-sleep :is([aria-pressed="true"], [data-session="start"]) { color: #231923; background: var(--aura-key); box-shadow: var(--aura-relief); }
+#aura-immersive .aura-sleep :is([data-session="cancel"],[data-session="start"]) { width: 100%; margin-top: auto; }
+#aura-immersive .aura-sleep [data-session="minutes"] { text-align: center; width: 5rem; }
+#aura-immersive .aura-session-grid p { line-height: 1.45; color: #d7cdd4; font-size: .79rem; }
+#aura-immersive [data-session="note"]:empty { display: none; }
+@media (max-width: 47rem) {
+  #aura-immersive .aura-session-grid { grid-template-columns: minmax(0,1fr); }
+  #aura-immersive .aura-session-card > header { padding: .8rem 1rem; }
+  #aura-immersive .aura-sleep { border: none; }
+  #aura-immersive .aura-journey dl { margin-block: .8rem; }
+}
+@media (max-width: 24rem) {
+  #aura-immersive .aura-header-actions { flex-wrap: wrap; }
+  #aura-immersive .aura-session-card h2 { font-size: 1.5rem; }
+}
+
+/* The marker travels with the verse, including during Spotlight scrolling. */
+#aura-immersive .aura-lyrics-scroll .aura-lyrics-flow[data-ball] .aura-lyric-line {
+  position: relative;
+  line-height: 1.54;
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics-scroll .aura-lyrics-flow[data-ball] .aura-lyric-line {
+  padding-block: .35em;
+}
+#aura-immersive[data-lyrics-spotlight] .aura-lyrics-flow[data-ball] .aura-lyric-word[data-current] { translate: none; }
+#aura-immersive .aura-lyric-ball {
+  position: absolute;
+  width: clamp(7px, .255em, 13px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%,-50%);
+  background: radial-gradient(circle at 32% 24%, #fffef5 0%, #ffe5b9 31%, #ffc57e 68%, #db9157 100%);
+  box-shadow: 0 0 .4em #ffb05c85, 0 1px 4px #251322bb;
+  pointer-events: none;
+  user-select: none;
+}
+html[data-aura-idle] #aura-immersive .aura-lyric-ball,
+#aura-immersive[data-reduced] .aura-lyric-ball { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  #aura-immersive .aura-lyric-ball { display: none; }
 }

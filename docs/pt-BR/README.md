@@ -21,9 +21,23 @@ Windows · macOS · Linux
 
 1. Configure o [Spicetify e o Marketplace](https://spicetify.app/docs/getting-started/) no Spotify para computador.
 2. Abra **Marketplace → Themes** e procure **AURA After Hours** de **GiulioFreitaS**. Instale o tema e permita o carregamento do JavaScript que inclui o player e os ajustes.
-3. Toque uma música e clique no **disco na barra de reprodução** ou aperte **Ctrl + Alt + A** (**Control + Option + A** no Mac).
+3. Toque uma música e clique no **vinil flutuante no canto inferior direito** ou aperte **Ctrl + Alt + A** (**Control + Option + A** no Mac).
 
 A **engrenagem no topo** abre os ajustes do AURA. O **disco ao lado dela** ativa ou desativa os painéis flutuantes.
+
+Em **Ajustes → AURA Scenes**, dê um nome ao visual atual e salve até seis cenas locais. Aplicar uma cena preserva os atalhos, os ajustes de tempo das letras e a preferência de movimento reduzido.
+
+Em **Ajustes → Efeitos**, ative ou desative **Ambient Sync**, **Vinyl Exchange**, **Lyrics Spotlight** e **Album Experience** separadamente.
+
+No topo do imersivo, o **Modo Foco** esconde as laterais até você apertar **Esc**. O **Mini Player** fica sobre o Spotify. Arraste pelo título e clique na capa para voltar ao imersivo. O botão para destacar em outra janela aparece nos clientes compatíveis.
+
+Clique na lua de **Sessão** para ver o **Music Journey**. Ele soma o tempo ouvido, conta faixas e artistas principais distintos e mostra as três músicas com mais tempo de reprodução. Você pode interromper a contagem ou limpar o histórico. Os dados da sessão ficam na memória até fechar ou recarregar o Spotify.
+
+Em **Sleep Mode**, escolha de 1 a 180 minutos. O temporizador continua ao sair do imersivo. Nos últimos 30 segundos, o volume do Spotify diminui gradualmente. Ao fim do tempo, o AURA espera a confirmação da pausa antes de restaurar o volume. Se a pausa não for confirmada, o volume permanece baixo. Cancelar durante o fade restaura o nível anterior. Ajustes manuais durante o fade têm prioridade. O temporizador é local e termina ao fechar ou recarregar o Spotify.
+
+O Sleep Mode só inicia quando o Spotify confirma a reprodução neste computador. Mudar de dispositivo encerra o temporizador. Ao trocar de janela, o imersivo suspende as atualizações visuais e volta ao ponto atual quando você retorna. No modo Cinema, o vídeo continua sincronizado enquanto estiver visível.
+
+Em **Ajustes → Letras**, ative ou desative a **Bolinha de karaokê**. Os saltos acompanham os tempos das palavras quando disponíveis. Se houver apenas tempos por linha, o AURA estima os saltos. A bolinha fica oculta durante a rolagem manual e com movimento reduzido.
 
 <details>
 <summary><strong>O Marketplace está pedindo para mudar current_theme para marketplace</strong></summary>

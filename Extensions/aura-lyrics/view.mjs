@@ -1,4 +1,5 @@
 import { createLyricsService, hasTiming, trackKey } from "./index.mjs";
+import { createBouncingBall } from "./bounce.mjs";
 
 function lastStarted(lines, time) {
   let low = 0;
@@ -39,7 +40,7 @@ function lyricRow(line) {
   return { row, words };
 }
 
-export function createLyricsView(panel, signal, motionDisabled, text, fetchSpotify, onTimed) {
+export function createLyricsView(panel, signal, motionDisabled, text, fetchSpotify, onTimed, ballEnabled) {
   const service = createLyricsService({ fetchSpotify });
   const statusMessages = {
     missing: text.lyricsMissing,
@@ -56,6 +57,7 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
     (node) => [node.dataset.lyrics, node],
   ));
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const ball = createBouncingBall();
   let track;
   let duration;
   let key;
@@ -67,15 +69,28 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
   let active = new Set();
   let lastCentered = -1;
   let manualScrollUntil = 0;
+  let followTimer;
+  const flow = document.createElement("div");
+  flow.className = "aura-lyrics-flow";
+  ui.scroll.append(flow);
+  let slide;
+  function stopSlide() {
+    slide?.cancel();
+    slide = undefined;
+  }
   let time = 0;
   let nextChange = 0;
 
   function render(next, status) {
+    ball.clear();
+    stopSlide();
     result = next;
     rows = [];
     active = new Set();
     lastCentered = -1;
     manualScrollUntil = 0;
+    clearTimeout(followTimer);
+    ui.scroll.removeAttribute("data-manual");
     nextChange = 0;
     clearTimeout(retryTimer);
 
@@ -102,7 +117,7 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
     ui.scroll.dataset.timed = String(hasTiming(next));
     ui.timing.hidden = !hasTiming(next);
     rows = (next?.lines ?? []).map(lyricRow);
-    ui.scroll.replaceChildren(...rows.map(({ row }) => row));
+    flow.replaceChildren(...rows.map(({ row }) => row));
     ui.scroll.scrollTop = 0;
     paintTime(true);
   }
@@ -112,6 +127,8 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
       const started = word.startMs <= playbackTime;
       if (!started) nextChange = Math.min(nextChange, word.startMs);
       fragments[index].toggleAttribute("data-sung", started);
+      fragments[index].toggleAttribute("data-current", started &&
+        playbackTime < (line.words[index + 1]?.startMs ?? Infinity));
     }
   }
 
@@ -121,10 +138,14 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
     const latest = lastStarted(lines, time);
     nextChange = lines[latest + 1]?.startMs ?? Infinity;
     const nextActive = activeAt(lines, latest, time);
+    const firstActive = Math.min(...nextActive);
     for (const index of active) {
       if (!nextActive.has(index)) {
         rows[index].row.removeAttribute("aria-current");
-        for (const word of rows[index].words) word.removeAttribute("data-sung");
+        for (const word of rows[index].words) {
+          word.removeAttribute("data-sung");
+          word.removeAttribute("data-current");
+        }
       }
     }
     for (const index of nextActive) {
@@ -135,12 +156,56 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
     }
     active = nextActive;
 
-    const firstActive = Math.min(...nextActive);
-    if (!Number.isFinite(firstActive) || firstActive === lastCentered || performance.now() < manualScrollUntil) return;
+    const still = reducedMotion.matches || motionDisabled();
+    const showBall = !still && ballEnabled?.() && !panel.hidden && !document.hidden;
+    flow.toggleAttribute("data-ball", Boolean(showBall));
+    if (showBall && !manualScrollUntil && Number.isFinite(firstActive)) {
+      const line = lines[firstActive];
+      const end = line.endMs ?? lines[firstActive + 1]?.startMs ?? (duration || Infinity);
+      nextChange = Math.min(nextChange, ball.move(rows[firstActive], line, end, time, jumped));
+    } else ball.clear();
+
+    if (manualScrollUntil || firstActive === lastCentered) return;
+    const spotlight = panel.closest("[data-lyrics-spotlight]");
+    const height = ui.scroll.clientHeight;
+    if (!height) return;
+    if (!Number.isFinite(firstActive)) {
+      // Leave room for the first line to enter, without a half-empty screen.
+      if (spotlight && latest < 0) {
+        stopSlide();
+        lastCentered = -1;
+        ui.scroll.scrollTop = height * .29;
+      }
+      return;
+    }
+
     const row = rows[firstActive].row;
-    const top = row.offsetTop - (ui.scroll.clientHeight - row.offsetHeight) / 2;
-    ui.scroll.scrollTo({ top, behavior: jumped || reducedMotion.matches || motionDisabled() ? "instant" : "smooth" });
+    const top = flow.offsetTop + row.offsetTop - (height - row.offsetHeight) / 2;
+    // Sparse progress ticks can be seconds apart during normal playback.
+    // A jump in timestamps alone isn't a seek when the next verse is adjacent.
+    const nearby = lastCentered >= 0 && Math.abs(firstActive - lastCentered) <= 2;
+    const entering = lastCentered === -1 && !jumped;
     lastCentered = firstActive;
+    if (!spotlight) {
+      stopSlide();
+      ui.scroll.scrollTo({ top, behavior: jumped || still ? "instant" : "smooth" });
+      return;
+    }
+
+    // Move one continuous sheet. Retarget from its visible position if the
+    // next cue arrives before the preceding motion has settled.
+    const transform = slide && getComputedStyle(flow).transform;
+    const offset = transform && transform !== "none" ? new DOMMatrixReadOnly(transform).m42 : 0;
+    const from = ui.scroll.scrollTop - offset;
+    stopSlide();
+    ui.scroll.scrollTop = top;
+    const dy = ui.scroll.scrollTop - from;
+    if (still || !(nearby || entering) || Math.abs(dy) < 1 || Math.abs(dy) > height) return;
+    try {
+      slide = flow.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }],
+        { duration: 590, easing: "cubic-bezier(.22,.68,.2,1)" });
+      slide.onfinish = event => { if (slide === event.target) slide = undefined; };
+    } catch { stopSlide(); }
   }
 
   function lookup() {
@@ -161,14 +226,47 @@ export function createLyricsView(panel, signal, motionDisabled, text, fetchSpoti
     if (result?.retryAt && Date.now() >= result.retryAt) lookup();
   }, { signal });
   function pauseAutoScroll() {
+    ball.clear();
+    stopSlide();
     manualScrollUntil = performance.now() + 5000;
     lastCentered = -1;
+    ui.scroll.setAttribute("data-manual", "");
+    clearTimeout(followTimer);
+    followTimer = setTimeout(() => {
+      manualScrollUntil = 0;
+      ui.scroll.removeAttribute("data-manual");
+      paintTime();
+    }, 5000);
   }
+  const resize = new ResizeObserver(() => {
+    if (ui.scroll.clientHeight && hasTiming(result) && !manualScrollUntil) {
+      lastCentered = -1;
+      paintTime(true);
+    }
+  });
+  resize.observe(ui.scroll);
+  reducedMotion.addEventListener("change", () => {
+    stopSlide();
+    ball.clear();
+    paintTime(true);
+  }, { signal });
+  signal.addEventListener("abort", () => {
+    ball.clear();
+    stopSlide();
+    clearTimeout(followTimer);
+    resize.disconnect();
+  }, { once: true });
   for (const event of ["wheel", "pointerdown", "keydown"]) {
     ui.scroll.addEventListener(event, pauseAutoScroll, { signal, passive: true });
   }
 
   return {
+    resetLayout() {
+      stopSlide();
+      ball.clear();
+      lastCentered = -1;
+      paintTime(true);
+    },
     firstVerseMs() {
       if (!hasTiming(result)) return;
       return result.lines.find((line) => /[\p{L}\p{N}]/u.test(line.text))?.startMs;

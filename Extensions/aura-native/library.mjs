@@ -26,6 +26,19 @@ function imageOf(item, artworkUrl, fullSize = false) {
   return artworkUrl(image?.url || image?.uri) || artworkUrl(images[0]?.url || images[0]?.uri);
 }
 
+function releaseImage({ banner, cover }) {
+  const image = new Image();
+  image.alt = "";
+  image.referrerPolicy = "no-referrer";
+  image.decoding = "async";
+  image.onerror = () => {
+    if (image.getAttribute("src") === cover) image.remove();
+    else image.src = cover;
+  };
+  image.src = banner || cover;
+  return image;
+}
+
 async function readPage({ Platform, GraphQL }, view) {
   const range = { offset: view.offset, limit: PAGE_SIZE };
   const library = Platform.LibraryAPI;
@@ -57,6 +70,10 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, forma
   const history = [];
   const player = spicetify.Player;
   const moving = new Set();
+  const dialog = ui.catalog.closest("#aura-immersive");
+  let albumPackage;
+  let albumJacket;
+  let albumBackdrop;
 
   function stopFlight() {
     for (const node of moving) motion.stop(node);
@@ -70,14 +87,53 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, forma
     animation.finished.then(() => moving.delete(node), () => moving.delete(node));
   }
 
+  function refreshEffects() {
+    const album = view?.kind === "album";
+    dialog.toggleAttribute("data-album-open", album);
+    const enabled = album && dialog.hasAttribute("data-album-experience");
+    if (enabled === Boolean(albumPackage)) return;
+    stopFlight();
+    if (!enabled) {
+      albumPackage.replaceWith(ui.releaseDisc);
+      albumPackage = albumJacket = undefined;
+      if (albumBackdrop) {
+        if (view && motion?.active() && albumBackdrop.naturalWidth) {
+          travel(albumBackdrop, [{ opacity: getComputedStyle(albumBackdrop).opacity }, { opacity: 0 }],
+            { duration: 650 }, true);
+        } else albumBackdrop.remove();
+        albumBackdrop = undefined;
+      }
+      return;
+    }
+
+    // Keep the original record and its label, including the no-art fallback.
+    albumPackage = element("div", "aura-album-package");
+    albumPackage.setAttribute("aria-hidden", "true");
+    const pair = element("div", "aura-album-pair");
+    albumJacket = element("div", "aura-album-jacket");
+    const art = thumbnail("", "album");
+    albumJacket.append(art);
+    ui.releaseDisc.before(albumPackage);
+    pair.append(ui.releaseDisc, albumJacket);
+    albumPackage.append(pair);
+
+    if (!view.cover) return;
+    art.append(releaseImage(view));
+    albumBackdrop = releaseImage(view);
+    albumBackdrop.className = "aura-album-backdrop";
+    albumBackdrop.setAttribute("aria-hidden", "true");
+    ui.shell.before(albumBackdrop);
+  }
+
   function captureDisc() {
     if (!motion?.active() || ui.releaseDisc.hidden) return;
     const copy = ui.releaseDisc.cloneNode(true);
     try {
-      const time = ui.releasePrint.getAnimations?.()[0]?.currentTime;
+      const time = ui.releaseRotor.getAnimations?.()[0]?.currentTime;
       if (Number.isFinite(time)) copy.firstElementChild.style.animationDelay = -time + "ms";
     } catch { /* The record can still travel without matching the current angle. */ }
-    return { rect: ui.releaseDisc.getBoundingClientRect(), copy };
+    const jacket = albumJacket && { rect: albumJacket.getBoundingClientRect(), copy: albumJacket.cloneNode(true) };
+    return { rect: ui.releaseDisc.getBoundingClientRect(), copy, jacket };
   }
 
   function captureSleeve(button) {
@@ -90,6 +146,42 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, forma
       disc: record?.getBoundingClientRect() ?? rect };
   }
 
+  // Carry the sleeve first, then slide the record out behind its front edge.
+  // Sample the same arc in reverse on return, even after a viewport resize.
+  function flyAlbum(sleeve, disc, timing) {
+    const from = sleeve.rect;
+    const to = disc.jacket.rect;
+    const arc = Math.min(52, to.width * .19);
+    const smooth = (value) => {
+      const t = Math.max(0, Math.min(1, value));
+      return t * t * t * (10 + t * (6 * t - 15));
+    };
+    const mix = (a, b, t) => a + (b - a) * t;
+    const center = rect => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+    const start = center(from);
+    const end = center(to);
+    const recordStart = center(sleeve.disc);
+    const recordEnd = center(disc.rect);
+    const pose = (origin, x, y, scale) =>
+      `translate(${x - origin.x}px, ${y - origin.y}px) scale(${scale})`;
+    const jacketFrames = [];
+    const recordFrames = [];
+    for (let i = 0; i <= 30; i++) {
+      const progress = i / 30;
+      const carry = smooth(progress / .64);
+      const pull = smooth((progress - .4) / .6);
+      const lift = arc * Math.sin(Math.PI * carry);
+      const x = mix(start.x, end.x, carry);
+      const y = mix(start.y, end.y, carry) - lift;
+      const discX = mix(recordStart.x, end.x, carry) + (recordEnd.x - end.x) * pull;
+      const discY = mix(recordStart.y, end.y, carry) + (recordEnd.y - end.y) * pull - lift - 9 * Math.sin(Math.PI * pull);
+      jacketFrames.push({ transform: pose(end, x, y, mix(from.width / to.width, 1, carry)) });
+      recordFrames.push({ transform: pose(recordEnd, discX, discY, mix(sleeve.disc.width / disc.rect.width, 1, carry)) });
+    }
+    travel(disc.copy, recordFrames, timing, true);
+    travel(disc.jacket.copy, jacketFrames, timing, true);
+  }
+
   // Both directions use the same path. Only the sleeve and record travel above
   // the panel, so a slow track request never holds up navigation or playback.
   function flyRecord(sleeve, disc, back = false) {
@@ -99,7 +191,8 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, forma
     const to = disc.rect;
     const jacket = sleeve.art;
     const vinyl = disc.copy;
-    const duration = (back ? 610 : 850) + (sleeve.playlist ? 100 : 0);
+    const packageFlight = Boolean(disc.jacket?.rect.width);
+    const duration = packageFlight ? 1560 : (back ? 610 : 850) + (sleeve.playlist ? 100 : 0);
     const direction = back ? "reverse" : "normal";
     const dx = from.left + from.width / 2 - to.left - to.width / 2;
     const dy = from.top + from.height / 2 - to.top - to.height / 2;
@@ -118,7 +211,10 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, forma
     const arc = Math.min(76, from.width * .48);
     const lift = from.top < stage.top + arc ? arc * .52 : -arc;
     const timing = { duration, direction, easing: "linear" };
-    if (sleeve.playlist) {
+    if (packageFlight) {
+      place(disc.jacket.copy, disc.jacket.rect);
+      flyAlbum(sleeve, disc, timing);
+    } else if (sleeve.playlist) {
       // The stack opens towards the inside of the panel, then folds into the record.
       const spread = Math.min(80, from.width * .58);
       const x = Math.max(stage.left - from.left + spread, Math.min(
@@ -166,13 +262,14 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, forma
     }
     if (back) {
       travel(ui.catalogList, [{ opacity: 0, scale: .97 }, { opacity: 1, scale: 1 }], { duration: 320 });
-      travel(sleeve.slot, [{ opacity: 0 }, { opacity: 0, offset: .81 }, { opacity: 1 }],
+      travel(sleeve.slot, [{ opacity: 0 }, { opacity: 0, offset: packageFlight ? .95 : .81 }, { opacity: 1 }],
         { duration, easing: "linear" });
     } else {
-      travel(ui.releaseDisc, [{ opacity: 0 }, { opacity: 0, offset: .95 }, { opacity: 1 }], { duration, easing: "linear" });
-      travel(ui.releaseHeading, [{ opacity: 0 }, { opacity: 1 }], { duration: 350, delay: 170, fill: "backwards" });
+      travel(packageFlight ? albumPackage : ui.releaseDisc,
+        [{ opacity: 0 }, { opacity: 0, offset: .95 }, { opacity: 1 }], { duration, easing: "linear" });
+      travel(ui.releaseHeading, [{ opacity: 0 }, { opacity: 1 }], { duration: 350, delay: packageFlight ? 430 : 170, fill: "backwards" });
       travel(ui.catalogTitle.parentElement, [{ opacity: 0, translate: "0 14px" }, { opacity: 1, translate: "0 0" }],
-        { duration: 420, delay: 255, fill: "backwards" });
+        { duration: 420, delay: packageFlight ? 560 : 255, fill: "backwards" });
     }
   }
 
@@ -360,15 +457,16 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, forma
       flyRecord(captureSleeve(entries[saved.index]), departure, true);
     } else if (openedAt != null && motion.active()) {
       const playlist = view.kind === "playlist";
-      const delay = Math.max(0, (playlist ? 410 : 270) - (performance.now() - openedAt));
+      const revealAt = albumPackage ? 560 : playlist ? 410 : 270;
+      const delay = Math.max(0, revealAt - (performance.now() - openedAt));
       // Reveal only the viewport, even on pages containing dozens of rows.
       travel(ui.catalogBody, [
         { clipPath: "inset(0 0 100% 0)", opacity: 0 },
         { clipPath: "inset(0 0 0% 0)", opacity: 1 },
-      ], { duration: 530, delay, fill: "backwards", easing: "cubic-bezier(.25,.55,.25,1)" });
+      ], { duration: albumPackage ? 820 : 530, delay, fill: "backwards", easing: "cubic-bezier(.25,.55,.25,1)" });
       entries.slice(0, playlist ? 2 : 4).forEach((entry, index) => travel(entry,
         [{ translate: "18px 0" }, { translate: "0 0" }],
-        { delay: delay + index * 38, duration: 355, fill: "backwards" }));
+        { delay: delay + index * (albumPackage ? 65 : 38), duration: 355, fill: "backwards" }));
     } else if (entries.length) reveal(direction);
   }
 
@@ -393,23 +491,14 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, forma
       ui.releaseCenter.replaceChildren();
       ui.releasePrint.replaceChildren();
       if (release && view.cover) {
-        const image = new Image();
-        image.alt = "";
-        image.referrerPolicy = "no-referrer";
-        const fallback = view.cover;
-        image.onerror = () => {
-          if (image.getAttribute("src") === fallback) image.remove();
-          else image.src = fallback;
-        };
-        image.src = view.banner || fallback;
         const tint = new Image();
         tint.alt = "";
         tint.referrerPolicy = "no-referrer";
         tint.className = "aura-release-tint";
         tint.onerror = () => tint.remove();
-        tint.src = fallback;
+        tint.src = view.cover;
         ui.releasePrint.append(tint);
-        ui.releaseCenter.append(image);
+        ui.releaseCenter.append(releaseImage(view));
       }
     }
     ui.likedCovers.replaceChildren();
@@ -420,6 +509,7 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, forma
     ui.catalogTitle.title = view.title;
     ui.catalogInfo.textContent = view.info || "";
     ui.catalogInfo.hidden = !view.info;
+    refreshEffects();
     ui.catalogFilters.hidden = view.kind !== "library";
     for (const pill of ui.catalogFilters.children) {
       pill.setAttribute("aria-pressed", String(pill.dataset.filter === view.filter));
@@ -465,6 +555,7 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, forma
     ui.releaseCenter.replaceChildren();
     ui.releasePrint.replaceChildren();
     view = undefined;
+    refreshEffects();
     history.length = 0;
     ui.likedCovers.replaceChildren();
     setBanner("");
@@ -478,5 +569,5 @@ export function createCatalog({ spicetify, ui, text, artworkUrl, drawIcon, forma
   ui.catalogRetry.addEventListener("click", () => go(view.offset));
   ui.catalogPrev.addEventListener("click", () => go(Math.max(0, view.offset - PAGE_SIZE)));
   ui.catalogNext.addEventListener("click", () => go(view.offset + view.page.items.length));
-  return { open, back, clear, markCurrent };
+  return { open, back, clear, markCurrent, refreshEffects };
 }

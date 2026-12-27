@@ -21,9 +21,23 @@ Windows · macOS · Linux
 
 1. Spotify masaüstü için [Spicetify ve Marketplace](https://spicetify.app/docs/getting-started/) kurulumunu tamamla.
 2. **Marketplace → Themes** bölümünde **GiulioFreitaS** tarafından geliştirilen **AURA After Hours** temasını bul. Temayı yükle ve oynatıcı ile ayarlar için JavaScript dosyasına izin ver.
-3. Bir şarkı çal. **Oynatma çubuğundaki plak** simgesine tıkla veya **Ctrl + Alt + A** (Mac'te **Control + Option + A**) tuşlarına bas.
+3. Bir şarkı çal. **Sağ alt köşedeki yüzen plak** simgesine tıkla veya **Ctrl + Alt + A** (Mac'te **Control + Option + A**) tuşlarına bas.
 
 Üst çubuktaki **dişli** AURA ayarlarını açar. Yanındaki **plak** yüzen panelleri açıp kapatır.
+
+**Ayarlar → AURA Scenes** bölümünde altı adede kadar görünüm kaydedebilirsin. Bir sahne uygulamak klavye kısayolunu, şarkı sözü zamanlamasını veya hareketi azaltma tercihini değiştirmez.
+
+**Ayarlar → Efektler** bölümünde **Ambient Sync**, **Vinyl Exchange**, **Lyrics Spotlight** ve **Album Experience** özelliklerini ayrı ayrı açıp kapatabilirsin.
+
+Sürükleyici modda **Odak modu**, **Esc** tuşuna basana kadar yan panelleri gizler. **Mini oynatıcı** Spotify üzerinde açılır. Taşımak için başlığı sürükle, geri dönmek için kapağa tıkla. Destekleyen istemcilerde ayrı pencerede açma düğmesi de görünür.
+
+**Oturum** ay simgesine tıklayarak **Music Journey** bölümünü aç. Dinleme süreni, farklı parça ve ana sanatçı sayılarını ve en uzun süre dinlediğin üç parçayı görebilirsin. Takibi durdurabilir veya geçmişi silebilirsin. Oturum verileri Spotify kapanana ya da yeniden yüklenene kadar bellekte tutulur.
+
+**Sleep Mode** süresini 1–180 dakika arasında ayarla. Yerel zamanlayıcı sürükleyici moddan çıkınca da çalışır. Son 30 saniyede Spotify’ın sesi kademeli olarak azalır. Bu sırada sesi elle değiştirmediysen, Spotify duraklatmayı onayladığında veya zamanlayıcıyı iptal ettiğinde ses eski düzeyine döner. Onay gelmezse ses düşük kalır. Spotify kapanınca ya da yeniden yüklenince zamanlayıcı sona erer.
+
+Sleep Mode yalnızca Spotify müziğin bu bilgisayarda çaldığını doğruladığında başlar. Cihaz değiştirirsen zamanlayıcı durur. Başka bir pencereye geçtiğinde sürükleyici mod görsel güncellemeleri duraklatır ve döndüğünde kaldığın yere yetişir. Sinema modunda video görünür olduğu sürece eşzamanlama devam eder.
+
+**Ayarlar → Şarkı sözleri** bölümünde **Karaoke topu** seçeneğini açıp kapatabilirsin. Top, varsa kelime zamanlarını takip eder. Yalnızca satır zamanları varsa sıçramalar tahminidir. Elle kaydırırken veya hareketi azaltma açıkken top gizlenir.
 
 <details>
 <summary><strong>Marketplace current_theme ayarını marketplace olarak değiştirmemi istiyor</strong></summary>

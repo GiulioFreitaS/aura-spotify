@@ -19,9 +19,23 @@
 
 1. Set up [Spicetify and Marketplace](https://spicetify.app/docs/getting-started/) for Spotify desktop.
 2. In **Marketplace → Themes**, install **AURA After Hours** by **GiulioFreitaS**. Allow JavaScript when prompted.
-3. Play a song and click the **record** in the playback bar. The shortcut is **Ctrl + Alt + A** on Windows and Linux, or **Control + Option + A** on Mac.
+3. Play a song and click the **floating vinyl record** in the bottom-right corner. The shortcut is **Ctrl + Alt + A** on Windows and Linux, or **Control + Option + A** on Mac.
 
 [Manual install for Windows](docs/guide.md#manual-installation-on-windows)
+
+Save up to six local looks in **Settings → AURA Scenes**. Applying a scene keeps your shortcut, lyrics timing and reduced motion preference.
+
+In **Settings → Effects**, toggle **Ambient Sync**, **Vinyl Exchange**, **Lyrics Spotlight** and **Album Experience** individually.
+
+In immersive mode, **Focus mode** hides both side panels until you press **Esc**. The **Mini player** floats over Spotify. Drag the title to move it or click the cover to return. Supported clients also show a pop-out button.
+
+Click the **Session** moon to open **Music Journey**. See your listening time, distinct tracks and primary artists, and the top three tracks by time played. You can stop tracking or clear the history. Session data stays in memory until you quit or reload Spotify.
+
+Set **Sleep Mode** for 1–180 minutes. The local timer continues outside immersive mode and fades Spotify’s volume over the last 30 seconds. AURA restores the previous volume on cancellation or after Spotify confirms a pause. If the pause is unconfirmed, volume stays low. Manual changes during the fade take priority. Quitting or reloading Spotify ends the timer.
+
+Sleep Mode starts only when Spotify confirms playback on this computer. Switching to another device stops the timer. When Spotify loses focus, the immersive view pauses visual updates and catches up when you return. A visible Cinema window keeps following the video.
+
+Toggle **Karaoke ball** under **Settings → Lyrics**. The ball follows word timestamps where available and estimates jumps for line-synced lyrics. Manual scrolling and reduced motion hide it.
 
 <a name="gallery"></a>
 <a name="side-a"></a>

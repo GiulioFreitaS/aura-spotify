@@ -2,6 +2,26 @@
 
 **English** · [Português](pt-BR/CHANGELOG.md) · [Installation](../README.md#installation)
 
+## December 27, 2026 · AURA 2.0 — After Hours
+
+**🇺🇸 English · AURA 2.0 · v2026.12.27**
+**12 new features and performance improvements**
+
+1. **AURA Startup** — The logo turns into five panels as Spotify loads. Click to skip.
+2. **Ambient Sync** — The cover colors light up the room and the record’s edge.
+3. **Vinyl Exchange** — Watch one record slide out and the next take its place.
+4. **Album Experience** — The sleeve opens beside the tracks, with the artwork behind it. Go back to reverse the animation.
+5. **Floating Vinyl** — Click the spinning record at the bottom right to fly into immersive mode.
+6. **Lyrics Spotlight** — Lyrics glide through the center panel, with the track on the right.
+7. **Karaoke Ball** — A dot bounces from word to word. Timing is estimated for line-synced lyrics.
+8. **AURA Scenes** — Save up to six looks with your wallpaper, colors, fonts and effects.
+9. **Focus Mode** — Hide both side panels. Press Esc to bring them back.
+10. **Mini Player** — Drag it by the title or pop it out on supported clients.
+11. **Music Journey** — See listening time, track and artist counts, and your top three this session.
+12. **Sleep Mode** — Set 1–180 minutes. Volume fades over the last 30 seconds and returns after a confirmed pause.
+
+**Polish** — Less work in the background, faster transparency recovery after Alt+Tab, smoother startup, individual effect switches, improved queue layout and keyboard focus.
+
 ## December 17, 2026 · AURA — In Motion · Hotfix
 
 **v2026.12.17.1** · Bug fixes and stability improvements.

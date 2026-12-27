@@ -17,9 +17,14 @@
     { name: "Bodoni Moda", group: "classic", weight: 600, style: "italic", scale: .88, spacing: -.047 },
     { name: "Georgia", group: "classic", system: true, spacing: -.055 },
   ];
+  const EFFECTS = {
+    ambientSync: "Ambient Sync", vinylExchange: "Vinyl Exchange",
+    lyricsSpotlight: "Lyrics Spotlight", albumExperience: "Album Experience",
+  };
   const VISUAL_DEFAULTS = {
+    ...Object.fromEntries(Object.keys(EFFECTS).map(key => [key, true])),
     dim: 32, colorMode: "album", accent: "#dba581", discSize: 100, depth: 72, panelTransparency: 0,
-    lyricsSize: 100, lyricsPosition: "side", showClock: true, showQueue: true,
+    lyricsSize: 100, lyricsPosition: "side", lyricsBall: true, showClock: true, showQueue: true,
     reduceMotion: false, autoHide: false, titleFont: "Shrikhand", titleScale: 100,
   };
   const NATIVE_DEFAULTS = { nativeLayout: true };
@@ -28,7 +33,7 @@
     ...VISUAL_DEFAULTS, ...NATIVE_DEFAULTS,
   };
   const VISUAL_RANGES = { dim: [0, 80], discSize: [70, 116], depth: [0, 100], lyricsSize: [80, 135], panelTransparency: [0, 100], titleScale: [70, 130] };
-  const VISUAL_TOGGLES = ["showClock", "showQueue", "reduceMotion", "autoHide"];
+  const VISUAL_TOGGLES = [...Object.keys(EFFECTS), "lyricsBall", "showClock", "showQueue", "reduceMotion", "autoHide"];
   const TOGGLES = [...VISUAL_TOGGLES, "nativeLayout"];
   const HEX_COLOR = /^#[a-f\d]{6}$/i;
   const MAX_IMAGE_INPUT = 18 * 1024 * 1024;
@@ -44,6 +49,45 @@
 
   const MESSAGES = {
     settings: ["Ajustes", "Settings", "Ayarlar"],
+    focusMode: ["Modo Foco", "Focus mode", "Odak modu"],
+    session: ["Sessão", "Session", "Oturum"],
+    sessionTitle: ["Minha sessão", "My session", "Oturumum"],
+    heard: ["Tempo ouvido", "Listening time", "Dinleme süresi"],
+    heardTracks: ["Faixas", "Tracks", "Parçalar"],
+    heardArtists: ["Artistas", "Artists", "Sanatçılar"],
+    ranking: ["Mais ouvidas nesta sessão", "Most played this session", "Bu oturumda en çok dinlenenler"],
+    emptyJourney: ["Toque uma música para começar.", "Play a song to get started.", "Başlamak için bir şarkı çal."],
+    journeyTracking: ["Contar nesta sessão", "Track this session", "Bu oturumu takip et"],
+    journeyHint: ["O histórico é apagado ao fechar ou recarregar o Spotify.", "History clears when you quit or reload Spotify.", "Spotify kapatıldığında veya yeniden yüklendiğinde geçmiş silinir."],
+    clearJourney: ["Limpar histórico", "Clear history", "Geçmişi temizle"],
+    confirmClear: ["Confirmar limpeza", "Confirm reset", "Silme işlemini onayla"],
+    sleepHint: ["O volume diminui nos últimos 30 segundos. A música pausa e o volume volta ao nível anterior.", "Volume fades over the last 30 seconds. Playback pauses and the original volume returns.", "Son 30 saniyede ses azalır. Müzik duraklatılır ve ses eski düzeyine döner."],
+    sleepStart: ["Iniciar temporizador", "Start timer", "Zamanlayıcıyı başlat"],
+    sleepStop: ["Cancelar temporizador", "Cancel timer", "Zamanlayıcıyı iptal et"],
+    sleepMinutes: ["Minutos", "Minutes", "Dakika"],
+    sleepActive: ["Pausa programada", "Pause scheduled", "Duraklatma planlandı"],
+    sleepUnconfirmed: ["Não consegui confirmar a pausa. O volume não foi restaurado.", "Pause unconfirmed. Volume was not restored.", "Duraklatma doğrulanamadı. Ses düzeyi geri yüklenmedi."],
+    sleepDone: ["Tempo esgotado. Música pausada.", "Time’s up. Playback paused.", "Süre doldu. Müzik duraklatıldı."],
+    sleepCancelled: ["Temporizador cancelado.", "Timer cancelled.", "Zamanlayıcı iptal edildi."],
+    sleepDevice: ["O temporizador só funciona no dispositivo local.", "The timer works on this device only.", "Zamanlayıcı yalnızca bu cihazda çalışır."],
+    leaveFocus: ["Sair do foco", "Exit focus", "Odaktan çık"],
+    mini: ["Mini Player", "Mini player", "Mini oynatıcı"],
+    floatMini: ["Destacar em outra janela", "Pop out player", "Ayrı pencerede aç"],
+    miniUnavailable: ["A janela separada não está disponível neste Spotify.", "This Spotify client cannot open a separate window.", "Bu Spotify sürümünde ayrı pencere açılamıyor."],
+    closeMini: ["Fechar Mini Player", "Close mini player", "Mini oynatıcıyı kapat"],
+    sceneName: ["Nome da cena", "Scene name", "Sahne adı"],
+    sceneSave: ["Salvar visual", "Save look", "Görünümü kaydet"],
+    sceneApply: ["Aplicar", "Apply", "Uygula"],
+    sceneRemove: ["Excluir", "Delete", "Sil"],
+    sceneConfirm: ["Confirmar exclusão", "Confirm deletion", "Silmeyi onayla"],
+    sceneReplace: ["Substituir cenas", "Replace scenes", "Sahneleri değiştir"],
+    sceneDamaged: ["Não foi possível ler as cenas. Confirme para substituir os dados danificados pelo visual atual.", "Couldn’t read scenes. Confirm to replace the damaged data with the current look.", "Sahneler okunamadı. Bozuk verileri geçerli görünümle değiştirmek için onaylayın."],
+    sceneDuplicate: ["Esse nome já está em uso.", "That name is already taken.", "Bu ad zaten kullanımda."],
+    sceneLimit: ["Exclua uma cena para salvar outra.", "Delete a scene to make room.", "Yer açmak için bir sahne sil."],
+    sceneApplied: ["Cena aplicada", "Scene applied", "Sahne uygulandı"],
+    sceneSaved: ["Cena salva", "Scene saved", "Sahne kaydedildi"],
+    sceneDeleted: ["Cena excluída", "Scene deleted", "Sahne silindi"],
+    scenesHint: ["Salve o fundo, as cores, as fontes e os efeitos deste visual.", "Save the background, colors, fonts and effects of this look.", "Arka planı, renkleri, yazı tiplerini ve efektleri kaydet."],
     cinema: ["Modo cinema", "Cinema mode", "Sinema modu"],
     vinyl: ["Voltar ao vinil", "Back to vinyl", "Plağa dön"],
     loadingVideo: ["Abrindo videoclipe…", "Opening music video…", "Video klip açılıyor…"],
@@ -114,10 +158,12 @@
     classic: ["Clássicas", "Classic", "Klasik"],
     clock: ["Relógio", "Clock", "Saat"],
     sideQueue: ["Fila lateral", "Queue sidebar", "Yan panelde çalma sırası"],
+    effects: ["Efeitos", "Effects", "Efektler"],
     reduceMotion: ["Reduzir movimento", "Reduce motion", "Hareketi azalt"],
     autoHide: ["Recolher controles", "Auto-hide controls", "Kontrolleri otomatik gizle"],
     lyricsPosition: ["Posição", "Position", "Konum"],
     sidePanel: ["Painel lateral", "Side panel", "Yan panel"],
+    centerPanel: ["Painel central", "Center panel", "Orta panel"],
     belowRecord: ["Abaixo do disco", "Below the record", "Plağın altında"],
     textSize: ["Tamanho do texto", "Text size", "Metin boyutu"],
     lyricsDelay: ["Atraso padrão (ms)", "Default delay (ms)", "Varsayılan gecikme (ms)"],
@@ -167,6 +213,8 @@
     lyricsUnsupported: ["A busca de letras está disponível para músicas do catálogo.", "Lyrics lookup is available for songs in the Spotify catalog.", "Şarkı sözü araması yalnızca Spotify kataloğundaki şarkılarda kullanılabilir."],
     lyricsSourceUnavailable: ["A fonte de letras está indisponível agora.", "The lyrics provider is currently unavailable.", "Şarkı sözü sağlayıcısına şu anda ulaşılamıyor."],
     lyricsByWord: ["Por palavra", "Word synced", "Kelime kelime eşzamanlı"],
+    lyricsBall: ["Bolinha de karaokê", "Karaoke ball", "Karaoke topu"],
+    lyricsBallHint: ["Com sincronização por linha, os saltos são estimados.", "Jumps are estimated for line-synced lyrics.", "Satır eşzamanlı şarkı sözlerinde sıçramalar tahminidir."],
     lyricsByLine: ["Por linha", "Line synced", "Satır satır eşzamanlı"],
     lyricsUnsynced: ["Sem sincronização", "Unsynced", "Eşzamanlı değil"],
     lyricsInstrumental: ["Faixa instrumental", "Instrumental track", "Enstrümantal parça"],
@@ -184,6 +232,20 @@
       <header class="aura-header">
         <span class="aura-wordmark">AURA <span class="aura-edition">After Hours</span><span class="aura-cinema-label">${text.cinema}</span></span>
         <div class="aura-header-actions aura-chrome">
+          <div class="aura-modes" data-aura="modes">
+            <button type="button" data-aura="sessionButton" aria-expanded="false" aria-controls="aura-session" title="Music Journey · Sleep Mode" aria-label="${text.sessionTitle} · Music Journey · Sleep Mode" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z"/><path d="M17 3v6m-3-3h6"/></svg>
+              <span data-aura="sessionLabel">${text.session}</span>
+            </button>
+            <button type="button" data-aura="focusMode" aria-pressed="false" aria-label="${text.focusMode}" title="${text.focusMode}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="3.25"/></svg>
+              <span>${text.focusMode}</span>
+            </button>
+            <button type="button" data-aura="miniButton" title="${text.mini}" aria-label="${text.mini}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="11" y="11" width="8" height="6" rx="1" fill="currentColor" stroke="none"/></svg>
+              <span>${text.mini}</span>
+            </button>
+          </div>
           <button type="button" data-aura="settingsButton" aria-controls="aura-settings" aria-expanded="false"><span class="aura-icon" data-icon="settings" aria-hidden="true"></span>${text.settings}</button>
           <button type="button" data-aura="exit" class="aura-exit" aria-label="${text.exitImmersive}">${text.exit} <kbd aria-hidden="true">Esc</kbd></button>
         </div>
@@ -245,8 +307,10 @@
               <button type="button" data-aura="catalogBack" aria-label="${text.back}" title="${text.back}">‹</button>
               <span class="aura-release-kind" data-aura="releaseKind" hidden></span>
               <div class="aura-release-disc" data-aura="releaseDisc" aria-hidden="true" hidden>
-                <div class="aura-release-print" data-aura="releasePrint"></div>
-                <div class="aura-release-center" data-aura="releaseCenter"></div>
+                <div class="aura-release-rotor" data-aura="releaseRotor">
+                  <div class="aura-release-print" data-aura="releasePrint"></div>
+                  <div class="aura-release-center" data-aura="releaseCenter"></div>
+                </div>
               </div>
               <span class="aura-record-case" aria-hidden="true"><span></span></span>
               <div class="aura-catalog-heading">
@@ -352,6 +416,15 @@
           <button type="button" data-aura="settingsBack">${text.back}</button>
         </header>
         <div class="aura-settings-grid">
+          <fieldset class="aura-scenes">
+            <legend>AURA Scenes</legend>
+            <div class="aura-scene-editor">
+              <input type="text" maxlength="32" data-aura="sceneName" autocomplete="off" placeholder="${text.sceneName}" aria-label="${text.sceneName}">
+              <button type="button" data-aura="sceneSave">${text.sceneSave}</button>
+            </div>
+            <div data-aura="sceneList"></div>
+            <p role="status" data-aura="sceneStatus">${text.scenesHint}</p>
+          </fieldset>
           <fieldset>
             <legend>${text.sceneAndColor}</legend>
             <p data-aura="backgroundChoice"></p>
@@ -372,6 +445,13 @@
             </div>
           </fieldset>
           <fieldset>
+            <legend>${text.effects}</legend>
+            <div class="aura-setting-toggles">
+              ${Object.entries(EFFECTS).map(([key, label]) =>
+                `<label><input type="checkbox" data-aura="${key}">${label}</label>`).join("")}
+            </div>
+          </fieldset>
+          <fieldset>
             <legend>${text.composition}</legend>
             <label class="aura-setting-slider">${text.depth}<input class="aura-range" type="range" data-aura="depth" min="0" max="100" step="1"></label>
             <label class="aura-setting-slider">${text.recordSize}<input class="aura-range" type="range" data-aura="discSize" min="70" max="116" step="1"></label>
@@ -384,6 +464,10 @@
           </fieldset>
           <fieldset>
             <legend>${text.lyrics}</legend>
+            <div class="aura-setting-options">
+              <label><input type="checkbox" data-aura="lyricsBall">${text.lyricsBall}</label>
+            </div>
+            <p>${text.lyricsBallHint}</p>
             <div class="aura-setting-options">
               <label for="aura-lyrics-position">${text.lyricsPosition}</label>
               <select id="aura-lyrics-position" data-aura="lyricsPosition">
@@ -580,34 +664,6 @@
     } catch { /* O ciclo de atualização do player também pode ler a fila. */ }
   }
 
-  function coverAccent(image) {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 24;
-    const context = canvas.getContext("2d", { willReadFrequently: true });
-    context.drawImage(image, 0, 0, 24, 24);
-    const { data } = context.getImageData(0, 0, 24, 24);
-    const buckets = new Map();
-    for (let i = 0; i < data.length; i += 4) {
-      const red = data[i], green = data[i + 1], blue = data[i + 2];
-      const max = Math.max(red, green, blue), min = Math.min(red, green, blue);
-      const saturation = max - min;
-      if (data[i + 3] < 192 || saturation < 26 || max < 55 || min > 223) continue;
-      const key = (red >> 5) * 64 + (green >> 5) * 8 + (blue >> 5);
-      const bucket = buckets.get(key) ?? { red: 0, green: 0, blue: 0, weight: 0 };
-      const weight = 1 + saturation / 128;
-      bucket.red += red * weight;
-      bucket.green += green * weight;
-      bucket.blue += blue * weight;
-      bucket.weight += weight;
-      buckets.set(key, bucket);
-    }
-    const best = [...buckets.values()].sort((left, right) => right.weight - left.weight)[0];
-    if (!best) return VISUAL_DEFAULTS.accent;
-    return "#" + [best.red, best.green, best.blue].map((sum) =>
-      Math.round(sum / best.weight).toString(16).padStart(2, "0"),
-    ).join("");
-  }
-
   function mount(spicetify) {
     const locale = spicetify.Locale?.getLocale?.() || spicetify.Platform.Session?.locale ||
       document.documentElement.lang || "pt-BR";
@@ -688,7 +744,8 @@
     const navClock = document.createElement("time");
     navClock.className = "aura-nav-clock";
     const dateFormat = new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "long" });
-    const accents = new Map();
+    const palette = import("./node_modules/aura-native/ambient.mjs");
+    let ambient, vinyl;
     let prefs = loadPreferences(storage);
     let current;
     let cover = "";
@@ -715,16 +772,18 @@
     let releaseTimer;
     let drag;
     let imageRequest = 0;
-    let playbarButton;
     let profileItem;
     let settingsButton;
     let settingsItem;
     let nativeLayout;
+    let windowIdle = false;
     let immersiveMotion;
     let cinema;
     let lyricsBeforeCinema;
     let catalog;
     let catalogMode;
+    let mini, scenes, session;
+    const personalization = () => import("./node_modules/aura-native/personalization.mjs");
 
     const clamp = (value, max) => Math.min(max, Math.max(0, Number.isFinite(value) ? value : 0));
     const updateText = (node, text) => {
@@ -734,7 +793,7 @@
     function showControls() {
       clearTimeout(idleTimer);
       dialog.removeAttribute("data-idle");
-      if ((prefs.autoHide || !ui.cinema.hidden) && dialog.open && playing && !document.hidden && ui.settings.hidden && !catalogMode && !drag) {
+      if ((prefs.autoHide || !ui.cinema.hidden) && dialog.open && playing && !document.hidden && ui.settings.hidden && !session?.visible && !catalogMode && !drag) {
         idleTimer = setTimeout(() => dialog.setAttribute("data-idle", ""), IDLE_DELAY);
       }
     }
@@ -803,12 +862,12 @@
       }
       const remaining = lyricsView.updateTime(lyricsPosition(position), lyricsOffset());
       const rate = Number.isFinite(speed) ? speed : 1;
-      if (!playing || drag?.slider === ui.seek || rate <= 0 || !Number.isFinite(remaining)) return;
+      if (!listening || !playing || drag?.slider === ui.seek || rate <= 0 || !Number.isFinite(remaining)) return;
       lyricsTimer = setTimeout(onLyricsCue, Math.max(16, Math.ceil(remaining / rate)));
     }
 
     function onLyricsCue() {
-      if (!playing || !dialog.open || document.hidden || ui.lyrics.hidden || drag?.slider === ui.seek) return;
+      if (!listening || !playing || !dialog.open || document.hidden || ui.lyrics.hidden || drag?.slider === ui.seek) return;
       const state = readPlayerState();
       if (trackFromState(state)?.uri === current?.uri) {
         syncLyricsTime(playbackPosition(state), state?.speed);
@@ -853,7 +912,7 @@
     }
 
     function syncProgress(forceExtras = false) {
-      if (!immersiveActive() || document.hidden) return;
+      if (!listening || !immersiveActive() || document.hidden) return;
       clearTimeout(progressTimer);
       progressTimer = undefined;
       lastProgressSync = performance.now();
@@ -891,7 +950,10 @@
         ui.play.title = label;
         drawIcon(ui.playIcon, isPlaying ? "pause" : "play");
       }
-      if (changed) showControls();
+      if (changed) {
+        syncAmbient();
+        showControls();
+      }
     }
 
     function syncBackground() {
@@ -899,16 +961,17 @@
       showImage(ui.background, prefs.background || cover);
     }
 
-    function accentForArtwork(source) {
-      if (accents.has(source)) return accents.get(source);
-      const sample = new Image();
-      sample.crossOrigin = "anonymous";
-      sample.referrerPolicy = "no-referrer";
-      sample.src = source;
-      const color = sample.decode().then(() => coverAccent(sample)).catch(() => VISUAL_DEFAULTS.accent);
-      if (accents.size >= 32) accents.delete(accents.keys().next().value);
-      accents.set(source, color);
-      return color;
+    async function accentForArtwork(source) {
+      return (await (await palette).paletteForArtwork(source)).primary;
+    }
+
+    function syncAmbient() {
+      ambient?.update({
+        source: thumbnailArtwork(current) || cover,
+        manual: prefs.colorMode === "manual" ? prefs.accent : null,
+        enabled: prefs.ambientSync && immersiveActive() && !document.hidden && Boolean(current),
+        reduced: windowIdle || prefs.reduceMotion || reducedMotion.matches, playing,
+      });
     }
 
     function syncAccent() {
@@ -1021,7 +1084,7 @@
     }
 
     function syncQueue(state) {
-      if (!immersiveActive() || document.hidden || ui.queue.hidden) return;
+      if (!listening || !immersiveActive() || document.hidden || ui.queue.hidden) return;
       const queue = readQueue(spicetify, state ?? readPlayerState());
       const manual = queueTracks(queue?.manual ?? []);
       const next = queueTracks(queue?.next ?? []);
@@ -1184,10 +1247,15 @@
 
     function syncTrack(track) {
       const changedTrack = current?.uri !== track?.uri;
+      if (changedTrack) endLaunch();
       const animateTrack = Boolean(changedTrack && current && track && ui.settings.hidden && ui.cinema.hidden);
       if (changedTrack) lastPosition = lastDuration = 0;
       current = track;
       const { title, artist, album, artwork, primaryArtist } = trackDetails(current, text);
+      if (changedTrack || cover !== artwork) vinyl?.cancel();
+      const exchanged = animateTrack && !windowIdle && !catalogMode && prefs.vinylExchange && !prefs.reduceMotion &&
+        !reducedMotion.matches && !dialog.hasAttribute("data-lyrics-spotlight") &&
+        vinyl?.exchange({ previous: cover, next: artwork });
       const video = current?.mediaType === "video";
       const audioUri = video && current.metadata?.["save_track.uri"];
       let audio;
@@ -1216,13 +1284,14 @@
       cover = artwork;
       showImage(ui.cover, cover);
       showImage(ui.dockCover, cover);
+      syncAmbient();
       syncAccent();
       syncBackground();
       if (changedTrack) {
         showControls();
         catalog?.markCurrent();
       }
-      if (animateTrack && !catalogMode) {
+      if (animateTrack && !catalogMode && !exchanged && !dialog.hasAttribute("data-lyrics-spotlight")) {
         immersiveMotion?.wave(ui.record, 310);
         immersiveMotion?.reveal(ui.record, { zoom: .965 });
         immersiveMotion?.reveal(ui.title.parentElement, { y: 9, delay: 35 });
@@ -1248,7 +1317,11 @@
 
     function observePlayer() {
       syncClock();
-      const shouldListen = immersiveActive() && !document.hidden;
+      // Cinema can still be watched on a second monitor. Otherwise keep
+      // the current screen intact and catch up once on return.
+      const shouldListen = immersiveActive() && !document.hidden && (!windowIdle || !ui.cinema.hidden);
+      if (!shouldListen) vinyl?.cancel();
+      syncAmbient();
       if (shouldListen === listening) return;
       listening = shouldListen;
       for (const type of playerEvents) {
@@ -1257,7 +1330,7 @@
       }
       if (listening) {
         stopQueue = observeQueue(spicetify, () => syncQueue());
-        syncQueue();
+        if (stopQueue) syncQueue();
         onPlayerEvent();
         playerTimer = setInterval(() => {
           if (performance.now() - lastPlayerEvent >= PLAYER_FALLBACK_DELAY) syncProgress();
@@ -1271,7 +1344,9 @@
         clearTimeout(lyricsTimer);
         playing = false;
         dialog.removeAttribute("data-playing");
-        lyricsView?.clear();
+        if (!immersiveActive()) lyricsView?.clear();
+        clearTimeout(releaseTimer);
+        drag = null;
         resetParallax();
         showControls();
       }
@@ -1280,7 +1355,7 @@
     function syncClock() {
       clearTimeout(clockTimer);
       ui.clock.hidden = !prefs.showClock;
-      if ((!immersiveActive() && !navClock.isConnected) || document.hidden || ui.clock.hidden) return;
+      if ((!immersiveActive() && !navClock.isConnected) || windowIdle || document.hidden || ui.clock.hidden) return;
       const date = new Date();
       const time = timeFormat.format(date);
       if (navClock.isConnected) updateText(navClock, time);
@@ -1299,8 +1374,8 @@
     }
 
     function moveParallax(event) {
-      if (event.pointerType !== "mouse" || reducedMotion.matches || prefs.reduceMotion || !prefs.depth ||
-          !ui.settings.hidden || catalogMode || stacked.matches) return;
+      if (event.pointerType !== "mouse" || windowIdle || reducedMotion.matches || prefs.reduceMotion || !prefs.depth ||
+          !ui.settings.hidden || catalogMode || stacked.matches || dialog.querySelector(".aura-launch-flight")) return;
       pointerX = event.clientX;
       pointerY = event.clientY;
       if (pointerFrame !== undefined) return;
@@ -1339,10 +1414,13 @@
       const parent = below ? ui.scene : ui.side;
       if (ui.lyrics.parentElement !== parent) parent.append(ui.lyrics);
       const sideLyrics = !below && !ui.lyrics.hidden;
-      ui.queue.hidden = !ui.cinema.hidden || sideLyrics || !prefs.showQueue;
+      ui.queue.hidden = dialog.hasAttribute("data-focus") || !ui.cinema.hidden || sideLyrics || !prefs.showQueue;
       ui.side.hidden = ui.queue.hidden && !sideLyrics;
       dialog.toggleAttribute("data-no-side", ui.side.hidden);
       dialog.toggleAttribute("data-side-lyrics", sideLyrics);
+      const spotlight = sideLyrics && prefs.lyricsSpotlight && ui.cinema.hidden;
+      dialog.toggleAttribute("data-lyrics-spotlight", spotlight);
+      ui.side.setAttribute("aria-label", spotlight ? text.lyricsHeading : text.queueAndLyrics);
       if (!ui.cinema.hidden) cinema?.reposition();
       if (queueWasHidden && !ui.queue.hidden) syncQueue();
     }
@@ -1358,11 +1436,16 @@
       ui.accent.value = prefs.accent;
       ui.accent.disabled = prefs.colorMode !== "manual";
       ui.lyricsPosition.value = prefs.lyricsPosition;
+      ui.lyricsPosition.options[0].textContent = prefs.lyricsSpotlight ? text.centerPanel : text.sidePanel;
       ui.titleFont.value = prefs.titleFont;
       syncTitleFont();
       for (const setting of TOGGLES) ui[setting].checked = prefs[setting];
       for (const setting of Object.keys(VISUAL_RANGES)) paintRange(ui[setting], prefs[setting], prefs[setting] + "%");
       dialog.toggleAttribute("data-reduced", prefs.reduceMotion);
+      dialog.toggleAttribute("data-album-experience", prefs.albumExperience);
+      catalog?.refreshEffects?.();
+      vinyl?.cancel();
+      syncAmbient();
       if (prefs.reduceMotion) {
         immersiveMotion?.clear();
         resetParallax();
@@ -1370,13 +1453,8 @@
       applyVisualRanges(prefs);
       syncAccent();
       syncPanels();
+      lyricsView?.resetLayout();
       syncClock();
-      if (playbarButton) {
-        const label = (prefs.modifiers === "ctrl-shift" ? "Ctrl+Shift+" : "Ctrl+Alt+") + prefs.key;
-        playbarButton.label = immersiveLabel + " (" + label + ")";
-        playbarButton.element.setAttribute("aria-label", immersiveLabel);
-        playbarButton.element.setAttribute("aria-keyshortcuts", label.replace("Ctrl", "Control"));
-      }
     }
 
     function savePreferences(change) {
@@ -1393,6 +1471,7 @@
       nativeLayout?.refresh();
       showControls();
       syncProgress(true);
+      return prefs === next;
     }
 
     function hideCatalog() {
@@ -1413,6 +1492,8 @@
     }
 
     async function showCatalog(mode) {
+      endLaunch();
+      vinyl?.cancel();
       if (!ui.lyrics.hidden) toggleLyrics();
       resetParallax();
       catalogMode = mode;
@@ -1447,11 +1528,17 @@
     }
 
     function setCinemaView(open) {
+      if (open) session?.close(false);
+      if (open) dialog.removeAttribute("data-focus");
+      ui.modes.hidden = open;
+      if (open) syncFocusButton();
+      vinyl?.cancel();
       immersiveMotion?.clear();
       resetParallax();
       if (open) lyricsBeforeCinema = !ui.lyrics.hidden;
       dialog.toggleAttribute("data-cinema", open);
       ui.cinema.hidden = !open;
+      if (windowIdle) observePlayer();
       ui.hero.hidden = open;
       ui.settingsButton.hidden = open;
       ui.scene.setAttribute("aria-labelledby", open ? "aura-cinema-title" : "aura-title");
@@ -1470,6 +1557,8 @@
     }
 
     function toggleLyrics() {
+      endLaunch();
+      vinyl?.cancel();
       hideCatalog();
       const open = ui.lyrics.hidden;
       ui.lyrics.hidden = !open;
@@ -1485,7 +1574,10 @@
         return;
       }
       const below = ui.cinema.hidden && prefs.lyricsPosition === "below";
-      immersiveMotion?.reveal(ui.lyrics, below ? { y: 8 } : { x: 9 });
+      if (dialog.hasAttribute("data-lyrics-spotlight")) {
+        immersiveMotion?.reveal(ui.side, { y: 14, opacity: .1, duration: 460 });
+        immersiveMotion?.reveal(ui.scene, { x: -18, opacity: .45, duration: 490 });
+      } else immersiveMotion?.reveal(ui.lyrics, below ? { y: 8 } : { x: 9 });
       if (ui.cinema.hidden && (stacked.matches || below)) ui.lyrics.scrollIntoView({ block: "nearest" });
       if (lyricsView) {
         paintProgress();
@@ -1497,7 +1589,8 @@
       lyricsModule ??= import("./node_modules/aura-lyrics/view.mjs").then(({ createLyricsView }) => {
         if (lifetime.signal.aborted) return;
         const cosmos = spicetify.CosmosAsync;
-        lyricsView = createLyricsView(ui.lyrics, lifetime.signal, () => prefs.reduceMotion, text, cosmos?.get?.bind(cosmos), onLyricsCue);
+        lyricsView = createLyricsView(ui.lyrics, lifetime.signal, () => prefs.reduceMotion || windowIdle,
+          text, cosmos?.get?.bind(cosmos), onLyricsCue, () => prefs.lyricsBall);
         if (!ui.lyrics.hidden && dialog.open) paintProgress();
       }).catch(() => {
         status.textContent = text.lyricsModuleError;
@@ -1512,6 +1605,7 @@
     }
 
     function openSettings() {
+      session?.close(false);
       const fromDesktop = !dialog.open;
       if (!ui.settings.hidden || (fromDesktop && !themeReady())) return;
       immersiveMotion?.clear();
@@ -1520,6 +1614,18 @@
       dialog.toggleAttribute("data-settings-only", fromDesktop);
       ui.settings.querySelector("h2").textContent = fromDesktop ? settingsLabel : text.settings;
       ui.settings.hidden = false;
+      if (!scenes) personalization().then(({ createScenes }) => {
+        if (lifetime.signal.aborted || scenes) return;
+        scenes = createScenes({
+          ui, text, storage, read: () => prefs,
+          keys: [...Object.keys(VISUAL_DEFAULTS).filter(key => key !== "reduceMotion"), "background"],
+          apply: change => {
+            imageRequest++;
+            ui.chooseImage.disabled = false;
+            return savePreferences(change);
+          },
+        });
+      }).catch(() => { ui.sceneStatus.textContent = text.saveError; });
       ui.settingsButton.setAttribute("aria-expanded", "true");
       dialog.setAttribute("aria-labelledby", "aura-settings-title");
       ui.shell.inert = true;
@@ -1535,6 +1641,7 @@
     }
 
     function closeSettings(restoreFocus) {
+      scenes?.reset();
       player.removeEventListener("songchange", previewTrack);
       imageRequest += 1;
       ui.chooseImage.disabled = false;
@@ -1548,7 +1655,9 @@
     }
 
     function closeView() {
+      session?.close(false);
       if (dialog.open) dialog.close();
+      if (dialog.hasAttribute("data-focus")) setFocus(false);
       cinema?.leave();
       ui.cinemaError.hidden = true;
       immersiveMotion?.clear();
@@ -1570,25 +1679,35 @@
       updateText(ui.playerError, "");
     }
 
-    function toggleView() {
+    function endLaunch() {
+      if (dialog.querySelector(".aura-launch-flight")) immersiveMotion?.clear();
+    }
+
+    function toggleView(origin) {
       if (dialog.open) {
         closeView();
         return;
       }
       if (!themeReady()) return;
+      mini?.close();
       dialog.showModal();
+      session?.refresh();
       syncTitleFont(true);
       observePlayer();
-      immersiveMotion?.reveal(ui.record, { zoom: .9, opacity: .12, duration: 860 });
+      if (!origin || !nativeLayout?.launch(origin, immersiveMotion, ui)) {
+        immersiveMotion?.reveal(ui.record, { zoom: .9, opacity: .12, duration: 860 });
+      }
       immersiveMotion?.reveal(ui.title.parentElement, { y: 16, opacity: 0, duration: 760, delay: 120 });
       immersiveMotion?.reveal(ui.now.parentElement, { x: -14, opacity: 0, duration: 680, delay: 210 });
       if (!ui.queue.hidden) immersiveMotion?.reveal(ui.queue, { x: 14, opacity: 0, duration: 680, delay: 290 });
     }
 
     function dismissView() {
-      if (dialog.hasAttribute("data-settings-only")) closeView();
+      if (session?.visible) session.close();
+      else if (dialog.hasAttribute("data-settings-only")) closeView();
       else if (!ui.settings.hidden) closeSettings(true);
       else if (!ui.cinema.hidden) cinema.leave();
+      else if (dialog.hasAttribute("data-focus")) setFocus(false);
       else if (catalogMode && catalog) catalog.back();
       else if (catalogMode) hideCatalog();
       else closeView();
@@ -1657,8 +1776,14 @@
       const position = Math.round(playbackDuration(state) * ui.seek.valueAsNumber / 1000);
       if (track && !ui.seek.disabled) control(() => player.seek(position));
     }, eventOptions);
-    ui.volume.addEventListener("input", () => paintVolume(ui.volume.valueAsNumber / 100), eventOptions);
-    ui.volume.addEventListener("change", () => control(() => player.setVolume(ui.volume.valueAsNumber / 100)), eventOptions);
+    ui.volume.addEventListener("input", () => {
+      session?.manualVolume();
+      paintVolume(ui.volume.valueAsNumber / 100);
+    }, eventOptions);
+    ui.volume.addEventListener("change", () => {
+      session?.manualVolume();
+      control(() => player.setVolume(ui.volume.valueAsNumber / 100));
+    }, eventOptions);
     ui.play.addEventListener("click", () => control(() => player.togglePlay()), eventOptions);
     ui.previous.addEventListener("click", () => control(() => player.back()), eventOptions);
     ui.next.addEventListener("click", () => control(() => player.next()), eventOptions);
@@ -1666,6 +1791,52 @@
       if (!ui[setting].hidden) ui[setting].addEventListener("click", () => control(() => player[method]()), eventOptions);
     }
 
+    function syncFocusButton() {
+      const focused = dialog.hasAttribute("data-focus");
+      const label = focused ? text.leaveFocus : text.focusMode;
+      ui.focusMode.setAttribute("aria-pressed", String(focused));
+      ui.focusMode.setAttribute("aria-label", label);
+      ui.focusMode.title = label;
+      ui.focusMode.querySelector("span").textContent = label;
+    }
+
+    function setFocus(enabled) {
+      if (enabled) {
+        hideCatalog();
+        if (!ui.lyrics.hidden) toggleLyrics();
+      }
+      immersiveMotion?.clear();
+      vinyl?.cancel();
+      resetParallax();
+      dialog.toggleAttribute("data-focus", enabled);
+      syncFocusButton();
+      syncPanels();
+      if (!dialog.open) return;
+      ui.focusMode.focus({ preventScroll: true });
+      immersiveMotion?.reveal(ui.hero, { y: 8, zoom: .98, duration: 340 });
+      showControls();
+    }
+
+    ui.focusMode.addEventListener("click", () => setFocus(!dialog.hasAttribute("data-focus")), eventOptions);
+    ui.miniButton.addEventListener("click", async () => {
+      try {
+        const { createMiniPlayer } = await personalization();
+        if (!immersiveActive() || lifetime.signal.aborted) return;
+        mini ??= createMiniPlayer({
+          text, player, signal: lifetime.signal, open: () => toggleView(),
+          read: () => {
+            const state = readPlayerState();
+            const track = trackFromState(state);
+            const paused = state?.isPaused ?? state?.is_paused;
+            const info = trackDetails(track, text);
+            return { title: info.title, artist: info.artist, artwork: thumbnailArtwork(track) || info.artwork,
+              playing: !!track && (typeof paused === "boolean" ? !paused : readPlayer("isPlaying")) };
+          },
+        });
+        closeView();
+        mini.show();
+      } catch { spicetify.showNotification?.(text.playerError, true); }
+    }, eventOptions);
     ui.settingsButton.addEventListener("click", openSettings, eventOptions);
     ui.lyricsButton.addEventListener("click", toggleLyrics, eventOptions);
     ui.cinemaLyrics.addEventListener("click", toggleLyrics, eventOptions);
@@ -1778,7 +1949,7 @@
     }, eventOptions);
     dialog.addEventListener("click", (event) => {
       const button = event.target instanceof Element && event.target.closest("button");
-      if (!button || button.disabled || !ui.settings.hidden || button === ui.exit) return;
+      if (!button || button.disabled || !ui.settings.hidden || session?.visible || button === ui.exit) return;
       immersiveMotion?.wave(event.detail ? { x: event.clientX, y: event.clientY } : button, 92);
     }, { ...eventOptions, capture: true });
     for (const event of ["pointermove", "pointerdown", "keydown", "focusin"]) {
@@ -1786,8 +1957,15 @@
     }
     dialog.addEventListener("pointermove", moveParallax, { ...eventOptions, passive: true });
     dialog.addEventListener("pointerleave", resetParallax, eventOptions);
-    reducedMotion.addEventListener("change", resetParallax, eventOptions);
+    reducedMotion.addEventListener("change", () => {
+      endLaunch();
+      resetParallax();
+      vinyl?.cancel();
+      syncAmbient();
+      catalog?.refreshEffects?.();
+    }, eventOptions);
     stacked.addEventListener("change", resetParallax, eventOptions);
+    window.addEventListener("resize", endLaunch, eventOptions);
     window.addEventListener("pointerup", clearDrag, { ...eventOptions, capture: true });
     window.addEventListener("pointercancel", clearDrag, { ...eventOptions, capture: true });
     window.addEventListener("keydown", keyDown, { ...eventOptions, capture: true });
@@ -1807,19 +1985,21 @@
     } catch { /* The top bar works independently of the profile menu. */ }
 
     try {
-      if (spicetify.Playbar?.Button) playbarButton = new spicetify.Playbar.Button(immersiveLabel, "album", toggleView, false, false, true);
-    } catch (error) {
-      console.warn("[AURA] Botão da barra indisponível.", error);
-    }
-    const fallbackTimer = setTimeout(() => {
-      if (playbarButton?.element?.isConnected || !spicetify.Menu?.Item) return;
-      try {
-        const item = new spicetify.Menu.Item(immersiveLabel, false, toggleView, "album");
+      if (spicetify.Menu?.Item) {
+        const item = new spicetify.Menu.Item(immersiveLabel, false, () => toggleView(), "album");
         item.register();
         profileItem = item;
-      } catch { /* O atalho de teclado também abre o modo imersivo. */ }
-    }, playbarButton ? 2000 : 0);
+      }
+    } catch { /* O atalho de teclado também abre o modo imersivo. */ }
     syncSettings();
+    palette.then(({ createAmbient }) => {
+      if (lifetime.signal.aborted) return;
+      ambient = createAmbient({ dialog, ui, signal: lifetime.signal });
+      syncAmbient();
+    });
+    import("./node_modules/aura-native/vinyl.mjs").then(({ createVinylExchange }) => {
+      if (!lifetime.signal.aborted) vinyl = createVinylExchange({ dialog, ui, signal: lifetime.signal });
+    });
     import("./node_modules/aura-native/cinema.mjs").then(({ createCinema }) => {
       if (lifetime.signal.aborted) return;
       cinema = createCinema({
@@ -1836,24 +2016,59 @@
       immersiveMotion = createMotion({
         host: dialog,
         signal: lifetime.signal,
-        enabled: () => dialog.open && !prefs.reduceMotion,
+        enabled: () => dialog.open && !windowIdle && !prefs.reduceMotion,
       });
     }).catch((error) => console.warn("[AURA] Animações do modo imersivo indisponíveis.", error));
+    import("./node_modules/aura-native/session.mjs").then(({ createSession }) => {
+      if (lifetime.signal.aborted) return;
+      session = createSession({
+        dialog, ui, text, player, storage, signal: lifetime.signal,
+        readState: readPlayerState,
+        device: () => {
+          const connect = spicetify.Platform.ConnectDevicesAPI ?? spicetify.Platform.ConnectAPI;
+          return connect?.getActiveDevice?.() ?? connect?.getConnectState?.()?.activeDevice;
+        },
+        describe: track => {
+          const { title, primaryArtist, artwork } = trackDetails(track, text);
+          return { title, artist: primaryArtist, artwork: thumbnailArtwork(track) || artwork };
+        },
+        entrance: node => {
+          immersiveMotion?.clear();
+          resetParallax();
+          immersiveMotion?.reveal(node, { y: 10, duration: 300 });
+        },
+        alert: message => spicetify.showNotification?.(message, true),
+      });
+    }).catch(error => console.warn("[AURA] Session unavailable.", error));
     import("./node_modules/aura-native/view.mjs").then(({ createNativeLayout }) => {
       if (lifetime.signal.aborted) return;
       nativeLayout = createNativeLayout({
         spicetify,
         navClock, syncClock,
+        immersiveLabel, openImmersive: toggleView,
+        onIdle: (enabled) => {
+          windowIdle = enabled;
+          if (!ui.lyrics.hidden) lyricsView?.resetLayout();
+          if (enabled) {
+            immersiveMotion?.clear();
+            vinyl?.cancel();
+            resetParallax();
+          }
+          observePlayer();
+        },
         signal: lifetime.signal,
         layoutLabel: "AURA After Hours · " + text.floatingPanels,
         preferences: () => prefs,
         setLayout: (enabled) => savePreferences({ nativeLayout: enabled }),
-        getBackdrop: () => prefs.background || trackDetails(trackFromState(readPlayerState()), text).artwork,
         accentForArtwork,
         getTrack: () => {
-          const track = trackFromState(readPlayerState());
+          const state = readPlayerState();
+          const track = trackFromState(state);
           if (!track) return null;
-          return { uri: track.uri, artwork: thumbnailArtwork(track) || trackDetails(track, text).artwork };
+          const paused = state?.isPaused ?? state?.is_paused;
+          const playing = !(state?.isBuffering ?? state?.is_buffering) &&
+            (typeof paused === "boolean" ? !paused : readPlayer("isPlaying"));
+          return { uri: track.uri, playing, artwork: thumbnailArtwork(track) || trackDetails(track, text).artwork };
         },
       });
     }).catch((error) => console.warn("[AURA] Layout da janela normal indisponível.", error));
@@ -1864,8 +2079,6 @@
       clearTimeout(clockTimer);
       document.documentElement.style.removeProperty("--aura-glass-amount");
       document.documentElement.removeAttribute("data-aura-clear-glass");
-      clearTimeout(fallbackTimer);
-      playbarButton?.deregister();
       profileItem?.deregister();
       settingsButton?.deregister?.();
       settingsItem?.deregister?.();
